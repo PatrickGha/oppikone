@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Oppikone
+Comment=Harjoittele kirjoittamista ja päätteen käyttöä
+Exec=/usr/bin/python3 -B /usr/local/lib/oppikone/app.py
+Icon=applications-education
+Categories=Education;

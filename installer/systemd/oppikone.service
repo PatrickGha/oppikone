@@ -1,0 +1,23 @@
+[Unit]
+Description=Oppikone
+After=local-fs.target
+
+[Service]
+User=oppikone-service
+Group=oppikone-service
+RuntimeDirectory=oppikone
+RuntimeDirectoryMode=0755
+StateDirectory=oppikone
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -B /usr/local/lib/oppikone/service.py /var/lib/oppikone/progress.sqlite3
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

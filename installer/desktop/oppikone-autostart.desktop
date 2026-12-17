@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Oppikone
+Exec=/usr/bin/python3 -B /usr/local/lib/oppikone/app.py --autostart
+OnlyShowIn=LXQt;

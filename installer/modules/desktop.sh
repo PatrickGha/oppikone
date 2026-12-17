@@ -1,0 +1,27 @@
+check_desktop() {
+    if [[ -s /etc/X11/default-display-manager ]] &&
+        [[ $(cat /etc/X11/default-display-manager) != /usr/sbin/lightdm ]]; then
+        if "$dry_run"; then
+            printf '%s\n' 'Asennus keskeytyy, jos käytössä on muu kirjautumisohjelma kuin LightDM.'
+        else
+            die 'Käytössä on toinen kirjautumisohjelma. Aloita Debianin perusasennuksesta tai valitse ensin LightDM.'
+        fi
+    fi
+}
+
+configure_desktop() {
+    local locale_line='fi_FI.UTF-8 UTF-8'
+    if ! grep -Fxq "$locale_line" /etc/locale.gen 2>/dev/null; then
+        run bash -c 'printf "\\n%s\\n" "$1" >> /etc/locale.gen' _ "$locale_line"
+    fi
+    if "$dry_run" || ! locale -a | grep -Fxq fi_FI.utf8; then
+        run locale-gen
+    fi
+    run update-locale LANG=fi_FI.UTF-8
+    run install -m 0644 "$repo/installer/keyboard" /etc/default/keyboard
+    run setupcon --save-only
+    run install -d -m 0755 /etc/lightdm/lightdm.conf.d
+    run install -m 0644 "$repo/installer/lightdm.conf" /etc/lightdm/lightdm.conf.d/60-oppikone.conf
+    run systemctl enable lightdm.service
+    run systemctl set-default graphical.target
+}
