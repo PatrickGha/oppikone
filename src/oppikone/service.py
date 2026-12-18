@@ -52,6 +52,7 @@ class Practice:
         self.rng = rng or random.Random()
         self.clock = clock
         self.pending = {}
+        self.previous_prompts = {}
 
     def request(self, username, message):
         with progress.database(self.path, "rw") as db:
@@ -106,15 +107,23 @@ class Practice:
     def begin(self, db, username, mode):
         if mode not in WRITING_MODES:
             raise ValueError("Tuntematon harjoitus.")
-        prompt = (" ".join(self.rng.sample(lessons.WORDS, k=5)) if mode == "words"
-                  else self.rng.choice(lessons.SENTENCES))
         preferences = typing_preferences(db, username)
-        target = lessons.format_typing_prompt(prompt, preferences["punctuation"], preferences["capitals"])
+        previous = self.previous_prompts.get((username, mode))
+        if mode == "words":
+            words = self.rng.sample(lessons.WORDS, k=5)
+            target = " ".join(words)
+            if target == previous:
+                target = " ".join(words[1:] + words[:1])
+        else:
+            targets = [lessons.format_typing_prompt(text, preferences["punctuation"], preferences["capitals"])
+                       for text in lessons.SENTENCES]
+            target = self.rng.choice([text for text in targets if text != previous] or targets)
+        self.previous_prompts[username, mode] = target
         self.pending[username] = (mode, target, self.clock())
         return {"prompt": target}
 
     def answer(self, db, username, text):
-        if not isinstance(text, str) or not text.strip() or len(text) > 4000:
+        if not isinstance(text, str) or not text or len(text) > 4000:
             raise ValueError("Kirjoita vastaus (1–4000 merkkiä).")
         if username not in self.pending:
             raise ValueError("Valitse ensin harjoitus.")
