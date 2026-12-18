@@ -16,13 +16,18 @@ fn interpreter(language: &str) -> io::Result<Interpreter> {
     match language {
         "python" => Ok(Interpreter {
             filename: "tehtava.py",
-            command: &["python3", "-I", "-B"],
+            command: &["python3", "-I", "-B", "-c", "import os, runpy, sys; sys.path.insert(0, os.getcwd()); runpy.run_path(sys.argv[1], run_name='__main__')"],
         }),
         _ => Err(io::Error::other("Tuntematon ohjelmointikieli.")),
     }
 }
 
-pub fn execute(language: &str, code: &[u8], dir: &Path) -> io::Result<(bool, String, String)> {
+pub fn execute(
+    language: &str,
+    code: &[u8],
+    input: &[u8],
+    dir: &Path,
+) -> io::Result<(bool, String, String)> {
     let backend = interpreter(language)?;
     fs::write(dir.join(backend.filename), code)?;
     let open_log = |name| {
@@ -32,6 +37,10 @@ pub fn execute(language: &str, code: &[u8], dir: &Path) -> io::Result<(bool, Str
             .write(true)
             .open(dir.join(name))
     };
+    let mut stdin = open_log("stdin")?;
+    use std::io::Write;
+    stdin.write_all(input)?;
+    stdin.rewind()?;
     let stdout = open_log("stdout")?;
     let stderr = open_log("stderr")?;
     let mut child = Command::new("timeout")
@@ -49,7 +58,11 @@ pub fn execute(language: &str, code: &[u8], dir: &Path) -> io::Result<(bool, Str
         .args(backend.command)
         .arg(backend.filename)
         .current_dir(dir)
-        .stdin(Stdio::null())
+        .stdin(stdin)
+        .env("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+        .env("SDL_VIDEODRIVER", "dummy")
+        .env("SDL_AUDIODRIVER", "dummy")
+        .env("OPENBLAS_NUM_THREADS", "1")
         .stdout(stdout.try_clone()?)
         .stderr(stderr.try_clone()?)
         .process_group(0)

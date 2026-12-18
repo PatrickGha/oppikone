@@ -1,20 +1,33 @@
-BEGIN;
+-- The offline curriculum is generated from curriculum_data.py by build_curriculum.py.
+CREATE TABLE attribution (credits TEXT NOT NULL);
+CREATE TABLE sections (
+    id INTEGER PRIMARY KEY,
+    part INTEGER NOT NULL,
+    number INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    source_url TEXT NOT NULL,
+    material TEXT NOT NULL,
+    UNIQUE(part, number)
+);
 CREATE TABLE exercises (
     id INTEGER PRIMARY KEY,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    position INTEGER NOT NULL,
     language TEXT NOT NULL,
     title TEXT NOT NULL,
     task TEXT NOT NULL,
     hint TEXT NOT NULL,
     starter TEXT NOT NULL,
-    expected TEXT NOT NULL
+    expected TEXT NOT NULL,
+    requirements TEXT NOT NULL,
+    material TEXT NOT NULL,
+    input TEXT NOT NULL,
+    UNIQUE(section_id, position)
 );
-INSERT INTO exercises VALUES
-(1,'python','Tervehdys','Tulosta sana Moi! huutomerkin kanssa.','Laita teksti lainausmerkkeihin sulkujen sisään.','print("")','Moi!'),
-(2,'python','Yhteenlasku','Laske 1 + 2 ja tulosta tulos.','Voit kirjoittaa laskun suoraan print-funktion sulkuihin.','print()','3'),
-(3,'python','Kaksinkertainen määrä','Korissa on neljä omenaa. Tulosta kahden samanlaisen korin omenoiden yhteismäärä.','Kertolaskun merkki on *.','omenat = 4
-print()','8'),
-(4,'python','Kolme askelta','Tulosta luvut 1, 2 ja 3 omille riveilleen silmukan avulla.','range(1, 4) antaa luvut yhdestä kolmeen. Sisennä print-rivi.','for luku in range(1, 4):
-    pass','1
-2
-3');
-COMMIT;
+CREATE TABLE exercise_files (
+    exercise_id INTEGER NOT NULL REFERENCES exercises(id),
+    name TEXT NOT NULL,
+    content TEXT NOT NULL,
+    expected TEXT,
+    PRIMARY KEY(exercise_id, name)
+);

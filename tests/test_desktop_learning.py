@@ -4,31 +4,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import coding
-
-
 spec = importlib.util.spec_from_file_location(
     "desktop_defaults", Path(__file__).resolve().parents[1] /
     "installer/desktop/desktop_defaults.py")
 desktop_defaults = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(desktop_defaults)
-
-
-class CodingTest(unittest.TestCase):
-    def test_every_level_has_a_solution(self):
-        solutions = ("→→→", "→→→↓↓", "↑↑→→→→↓↓", "↑↑↑↑→→→→", "↑↑↑↑←←←←")
-        for level, solution in zip(coding.LEVELS, solutions, strict=True):
-            position = level.start
-            for command in solution:
-                position = coding.move(level, position, command)
-                self.assertIsNotNone(position)
-            self.assertEqual(position, level.goal)
-
-    def test_obstacles_and_board_edges(self):
-        level = coding.LEVELS[2]
-        self.assertIsNone(coding.move(level, level.start, "←"))
-        self.assertIsNone(coding.move(level, (1, 2), "→"))
-        self.assertEqual(coding.move(level, level.start, "→"), (1, 2))
 
 
 class DesktopDefaultsTest(unittest.TestCase):
@@ -96,6 +76,30 @@ class DesktopDefaultsTest(unittest.TestCase):
                 run.assert_called_once_with(["gio", "set", "-t", "string", str(shortcut),
                                              "metadata::trust", "true"], check=True)
                 self.assertTrue((config / "oppikone/desktop-defaults-v2").exists())
+
+    def test_trainer_migration_retires_koodipolku_and_keeps_customizations(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            config = home / ".config"
+            marker = config / "oppikone/desktop-defaults-v2"
+            marker.parent.mkdir(parents=True)
+            marker.touch()
+            desktop = home / "Desktop"
+            desktop.mkdir()
+            old = desktop / "koodipolku.desktop"
+            old.write_text("[Desktop Entry]\nType=Application\nExec=/usr/bin/python3 -B /usr/local/lib/oppikone/coding.py\n")
+            source = home / "koodipaja.desktop"
+            source.write_text("[Desktop Entry]\nType=Application\nExec=/usr/local/lib/oppikone/trainer/koodipaja\n")
+            with patch.object(desktop_defaults, "TRAINER", (str(source),)), \
+                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
+                    patch.object(desktop_defaults.subprocess, "run"):
+                desktop_defaults.migrate_trainer_shortcuts(config, home)
+                self.assertFalse(old.exists())
+                shortcut = desktop / source.name
+                self.assertEqual(shortcut.read_text(), source.read_text())
+                shortcut.write_text("personal shortcut")
+                desktop_defaults.migrate_trainer_shortcuts(config, home)
+                self.assertEqual(shortcut.read_text(), "personal shortcut")
 
     def test_removal_preserves_unrelated_entry_with_same_name(self):
         with tempfile.TemporaryDirectory() as temporary:

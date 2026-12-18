@@ -33,8 +33,9 @@ install_learning_desktop() {
     run install -d -m 0755 "$destination"
     run install -m 0644 "$repo"/installer/wallpapers/{BlueFeathers,DarkStreaks}.png "$destination/"
     run install -m 0644 "$repo"/installer/wallpapers/{README.md,COPYING} "$destination/"
-    run install -m 0644 "$repo/src/oppikone/coding.py" /usr/local/lib/oppikone/
-    run install -m 0644 "$repo"/installer/desktop/{koodipolku,nano}.desktop /usr/local/share/applications/
+    run install -m 0644 "$repo/installer/desktop/nano.desktop" /usr/local/share/applications/
+    # Retire the visual coding application from previous installations.
+    run rm -f /usr/local/lib/oppikone/coding.py /usr/local/share/applications/koodipolku.desktop
     run install -m 0644 "$repo/installer/desktop/desktop_defaults.py" /usr/local/lib/oppikone/
     run install -m 0644 "$repo/installer/desktop/55oppikone-desktop" /etc/X11/Xsession.d/
 

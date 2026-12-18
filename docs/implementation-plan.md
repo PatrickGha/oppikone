@@ -11,8 +11,8 @@ Git. Preserve administrative memberships and SSH settings.
 The tracked manifests install LXQt core with Openbox, LightDM and its GTK
 greeter, Breeze icons, LXQt power management, UPower and brightnessctl. The
 desktop has Firefox ESR with its Finnish language pack. The offline selection
-includes FeatherPad, QTerminal, nano, Tux Paint and the original Finnish
-visual coding game Koodipolku, plus Debian's
+includes FeatherPad, QTerminal, nano, Tux Paint and the Finnish offline Python
+trainer Koodipaja, plus Debian's
 Aisleriot Solitaire, GNOME Mines and GNOME Mahjongg. Use the individual game
 packages and check their desktop translations and resource use. Evaluate GNOME
 Chess with a packaged engine limited to one thread and a small hash after
@@ -21,10 +21,10 @@ measuring the base system. [Debian game packages](https://packages.debian.org/tr
 Apply the Leech LXQt theme, visible menu button, BlueFeathers wallpaper and
 desktop application shortcuts before each account's first LXQt session after
 installation or update. Provide DarkStreaks as an alternate wallpaper and
-preserve subsequent user customizations. Koodipolku replaces KTurtle with
-offline visual sequencing puzzles for young children.
+preserve subsequent user customizations. Koodipaja provides structured Python
+practice and a locally generated curriculum database on fresh installs and updates.
 Trust the installed copies of application shortcuts individually through GVFS.
-Keep Home and Trash on the desktop with Oppikone, Koodipolku, Tux Paint,
+Keep Home and Trash on the desktop with Oppikone, Koodipaja, Tux Paint,
 QTerminal and the three games.
 
 Capture the working laptop's package selection, icon and LXQt defaults,

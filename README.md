@@ -32,6 +32,7 @@ group or to replace a different selected display manager.
 ## Update or reset
 
 ```sh
+git pull --ff-only
 ./install.sh --dry-run --update
 sudo ./install.sh --update
 ./install.sh --dry-run --reset-progress oppilapsi1
@@ -39,6 +40,10 @@ sudo ./install.sh --reset-progress oppilapsi1
 ```
 
 Update applies the current checkout and refreshes the packages in its manifests.
+Both installation and update build Koodipaja system-wide from the repository,
+including the complete curriculum database generated from the tracked lesson
+sources. Each user's Koodipaja progress and preferences persist in that user's
+state directory.
 From the maintenance account, use `git pull --ff-only` before updating to a new
 GitHub revision. The checkout needs read access to the private repository.
 Install and update preserve existing challenge progress. Reset makes a private
@@ -53,11 +58,12 @@ host-specific preview.
 After an install or update, sign out of LXQt and sign back in (or reboot).
 Each account gets the Leech theme, a visible **Valikko** launcher, and the
 BlueFeathers wallpaper the first time it enters LXQt with these defaults.
-Desktop shortcuts include Oppikone, Koodipolku, Tux Paint, QTerminal,
+Desktop shortcuts include Oppikone, Koodipaja, Tux Paint, QTerminal,
 Aisleriot, Mines and Mahjongg, alongside Home and Trash. The installed shortcut
 copies are trusted individually so they open directly. FeatherPad and Nano are
-available from the application menu. An update removes the previous default
-FeatherPad, Nano, Computer and Network shortcuts at the next LXQt login.
+available from the application menu. An update removes the retired Koodipolku
+application and removes its default shortcut at the next LXQt login. Older default FeatherPad, Nano, Computer and Network
+shortcuts are also migrated.
 The defaults also apply to new users. Later logins and installer reruns preserve
 personal desktop customization.
 To choose the DarkStreaks wallpaper, open desktop preferences and select
@@ -75,10 +81,8 @@ All four family accounts can practice adaptive letters, Finnish words and
 sentences, creative writing and introductory terminal exercises offline.
 Successful exercises earn achievements and extra in-app story prompts.
 
-Koodipolku introduces coding to younger children with visual arrow commands.
-Children build and run a sequence of instructions to guide a robot to a star
-in five progressively harder puzzles. It works offline and replaces KTurtle
-on new and updated installations.
+Koodipaja provides offline Finnish Python programming lessons from beginner
+to advanced topics, including spaced repetition.
 
 The target network policy is no internet access for children and normal
 internet access for parents and the maintenance administrator. The installer
@@ -98,21 +102,67 @@ curriculum, Debian testing and HP Stream verification.
 ## Python trainer
 
 Koodipaja opens from Education or its desktop shortcut. Drag either divider
-to resize the editor, output and exercise panes. Choose a lesson, edit its
-starter code and press **Suorita** or F5. The four Finnish exercises check
-standard output and remember completed exercise IDs for each Linux user in
+to resize the editor, output and exercise panes. The trainer selects exercises
+that are due for review, followed by new exercises. The Finnish Python
+curriculum contains 926 short exercises in 64 sections,
+following the topic order of the University of Helsinki 2026 programming MOOC
+(parts 1–14). Each includes a hidden hint and related learning material with
+explained examples. Opening either locks the current exercise rating to **Vaikea** until the
+exercise is completed and scheduled. The warning can be dismissed for the
+current day or permanently, with the preference available in **Asetukset**.
+Settings also provide light/dark themes and normal/hard exercise modes. Hard
+mode starts the exercise with an empty editor; normal mode provides starter
+code. Starter code uses tabs for indentation, displayed four characters wide. Changing the mode updates an untouched editor immediately and applies
+to the next exercise if the learner has already edited the current one.
+**Lisäasetukset** asks the desktop's PolicyKit authentication agent for an
+administrator password (a member of Debian's `sudo` group). An authenticated
+administrator can jump to any section and set the starting point for new
+exercises. Existing due reviews continue to take priority after the jump.
+Revisiting a fully completed section makes its first exercise due. The app
+uses `pkexec` and the LXQt authentication agent, and performs learning-related
+writes as the learner. Inline code and code examples use distinct formatting
+in tasks, hints and material.
+
+**Suorita** (F5) runs the program and displays its output or errors. **Tarkista**
+(F6) checks the expected output and required Python constructs. A correct
+answer opens a popup where the learner selects **Vaikea** or **Helppo** before
+continuing. The scheduler initially repeats hard exercises after 20 minutes and
+easy exercises after one day. Subsequent easy ratings double the interval up
+to one year. Hard ratings halve it within a 20-minute-to-two-hour range. For example, Helppo → Vaikea → Helppo → Helppo schedules reviews after
+one day, two hours, one day and two days respectively. The rating popup
+shows the interval before the learner chooses. When nothing is due, the
+trainer displays the next review time and waits for it.
+Each Linux user keeps their own review schedule and completion history in
 `~/.local/state/oppikone/trainer.sqlite3` (or under `XDG_STATE_HOME`).
 
 Install and update build the native Rust executable locally with Debian's
 rustc. Tk provides the window and SQLite stores the curriculum. Building
 uses no Cargo registry packages. For a development build, run
 `trainer/build.sh /tmp/koodipaja` and launch `/tmp/koodipaja/koodipaja`.
-The development machine needs rustc, sqlite3, Tk (wish), Python 3, GNU
-coreutils and util-linux.
+The installer installs the required Debian packages and builds the complete
+curriculum automatically. The development machine needs rustc, sqlite3,
+Tk (wish), Python 3, GNU
+coreutils and util-linux. The game sections additionally use Pygame
+(`python3-pygame` on Debian).
 
-Edit `trainer/curriculum.sql` to add exercises with stable numeric IDs.
-Each row selects its language. Add interpreters in `trainer/src/runner.rs`.
-Programs run as the learner in a temporary working directory with a four-second
-timeout and bounded output. They have the learner's ordinary filesystem and
-network permissions. This version supports non-interactive scripts and grades
-their output. It does not evaluate which coding technique produced the answer.
+Edit the `trainer/curriculum_*.py` content files to add exercises. The build
+expands reusable series into SQLite, keeping stable numeric IDs and shared
+section material. Each exercise specifies a task, starter code, required Python
+constructs, expected output and optional practice input/files. All Pygame
+exercises run with an offscreen display and test observable game state.
+
+Curriculum content is licensed CC BY-NC-SA 4.0 and adapts topics from the
+[University of Helsinki 2026 Python MOOC](https://ohjelmointi-26.mooc.fi/),
+whose authors are Erkki Kaila, Antti Laaksonen, Matti Luukkainen and Arto Hellas
+(formerly Vihavainen). Every exercise provides the relevant original section
+and credits. [Course credits](https://programming-26.mooc.fi/credits/) ·
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+Add interpreters in `trainer/src/runner.rs`. Python requirements are checked
+with the standard library AST parser in `trainer/src/check.py`. Programs run
+as the learner in a temporary working directory with a four-second timeout
+and bounded output. They have the learner's ordinary filesystem and network
+permissions. Scripts read the supplied input and may use exercise-specific files.
+The trainer grades output, required syntax and any specified file contents.
+Run `python3 trainer/validate_curriculum.py /tmp/koodipaja/koodipaja` to validate
+all reference solutions, including the Pygame exercises.

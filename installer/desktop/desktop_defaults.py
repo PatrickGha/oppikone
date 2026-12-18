@@ -11,13 +11,17 @@ import tempfile
 WALLPAPERS = Path("/usr/local/share/oppikone/wallpapers")
 APPLICATIONS = (
     "/usr/local/share/applications/oppikone.desktop",
-    "/usr/local/share/applications/koodipolku.desktop",
+    "/usr/local/share/applications/koodipaja.desktop",
     "/usr/share/applications/tuxpaint.desktop",
     "/usr/share/applications/qterminal.desktop",
     "/usr/share/applications/sol.desktop",
     "/usr/share/applications/org.gnome.Mines.desktop",
     "/usr/share/applications/org.gnome.Mahjongg.desktop",
 )
+TRAINER = ("/usr/local/share/applications/koodipaja.desktop",)
+RETIRED_CODING_SHORTCUTS = {
+    "koodipolku.desktop": "/usr/bin/python3 -B /usr/local/lib/oppikone/coding.py",
+}
 OBSOLETE_SHORTCUTS = {
     "featherpad.desktop": "featherpad %U",
     "nano.desktop": "nano",
@@ -80,9 +84,9 @@ def desktop_directory(home):
     return directory
 
 
-def remove_obsolete_shortcuts(desktop):
+def remove_obsolete_shortcuts(desktop, commands=OBSOLETE_SHORTCUTS):
     # PCManFM-Qt does not delete built-in shortcuts when starting with new settings.
-    for name, command in OBSOLETE_SHORTCUTS.items():
+    for name, command in commands.items():
         shortcut = desktop / name
         if not shortcut.is_file():
             continue
@@ -147,14 +151,23 @@ def apply_defaults(config, home):
     migration_marker.touch()
 
 
+def migrate_trainer_shortcuts(config, home):
+    marker = config / "oppikone/koodipaja-shortcut-v2"
+    if marker.exists():
+        return
+    desktop = desktop_directory(home)
+    remove_obsolete_shortcuts(desktop, RETIRED_CODING_SHORTCUTS)
+    # Older installs could have received the Koodipaja shortcut independently.
+    # Respect a user's subsequent decision to remove that shortcut.
+    if not (config / "oppikone/koodipaja-shortcut-v1").exists():
+        install_shortcuts(desktop, TRAINER)
+        trust_shortcuts(desktop, TRAINER)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+
+
 if __name__ == "__main__":
     home = Path.home()
     config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     apply_defaults(config, home)
-    trainer_marker = config / "oppikone/koodipaja-shortcut-v1"
-    if not trainer_marker.exists():
-        desktop = desktop_directory(home)
-        trainer = ("/usr/local/share/applications/koodipaja.desktop",)
-        install_shortcuts(desktop, trainer)
-        trust_shortcuts(desktop, trainer)
-        trainer_marker.touch()
+    migrate_trainer_shortcuts(config, home)
