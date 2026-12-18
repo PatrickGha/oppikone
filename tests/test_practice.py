@@ -48,18 +48,38 @@ class PracticeTest(unittest.TestCase):
         self.practice = Practice(self.path)
         self.assertEqual(self.call("lapsi1", "status")["count"], 1)
 
-    def test_bonus_story_is_local_to_profile_and_optional(self):
-        self.assertIn(self.call("lapsi1", "begin", mode="creative")["prompt"], lessons.CREATIVE)
+    def test_typing_settings_and_restart_timing(self):
+        settings = self.call("lapsi1", "status")["typing"]
+        self.assertEqual(settings["reset_seconds"], 15)
+        preferences = {"target_wpm": 25, "reset_seconds": 10,
+                       "punctuation": False, "capitals": False, "theme": "light"}
+        self.assertEqual(self.call("lapsi1", "typing-settings", **preferences), preferences)
+        self.assertNotEqual(self.call("lapsi2", "status")["typing"], preferences)
+        self.practice = Practice(self.path, random.Random(12), lambda: self.now)
+        self.assertEqual(self.call("lapsi1", "status")["typing"], preferences)
+        lesson = self.call("lapsi1", "begin", mode="sentences")
+        self.assertEqual(lesson["prompt"], lesson["prompt"].lower())
+        self.assertNotIn(".", lesson["prompt"])
+        self.now += 60
+        self.call("lapsi1", "start-typing")
+        self.now += 15
+        self.call("lapsi1", "start-typing")  # First keystroke after an idle reset.
+        self.now += 10
+        result = self.call("lapsi1", "answer", text=lesson["prompt"])
+        self.assertEqual(result["wpm"], round(len(lesson["prompt"]) * 60 / 50))
+        self.assertEqual(self.call("lapsi1", "status")["count"], 1)
         with self.assertRaises(ValueError):
-            self.call("lapsi1", "begin", mode="bonus")
+            self.call("lapsi1", "typing-settings", **{**preferences, "reset_seconds": -1})
+
+    def test_only_word_and_sentence_practice_is_available(self):
+        for mode in ("letters", "terminal", "creative", "bonus"):
+            with self.assertRaises(ValueError):
+                self.call("lapsi1", "begin", mode=mode)
         for _ in range(5):
             lesson = self.call("lapsi1", "begin", mode="sentences")
             self.assertTrue(self.call("lapsi1", "answer", text=lesson["prompt"])["passed"])
         self.assertIn("Näppäintaituri", self.call("lapsi1", "status")["achievements"])
-        self.assertIn(self.call("lapsi1", "begin", mode="bonus")["prompt"], lessons.BONUS_STORIES)
-        self.assertFalse(self.call("lapsi2", "status")["bonus"])
-        progress.reset(self.path, "lapsi1")
-        self.assertFalse(self.call("lapsi1", "status")["bonus"])
+        self.assertEqual(self.call("lapsi2", "status")["count"], 0)
 
     def test_v2_upgrade_preserves_learning_and_drops_network_reward(self):
         self.call("vanhempi1", "settings", enabled=False)
@@ -76,7 +96,7 @@ class PracticeTest(unittest.TestCase):
         with progress.database(self.path, "ro") as db:
             self.assertEqual(db.execute("SELECT * FROM attempts").fetchall(), prior)
             self.assertEqual(db.execute("SELECT * FROM letters").fetchall(), letters)
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], progress.SCHEMA_VERSION)
         self.assertFalse(self.call("lapsi1", "status")["autostart"])
         self.assertEqual(self.call("lapsi1", "status")["achievements"], ["Ensimmäinen askel"])
         backup, = self.path.parent.glob("progress-before-upgrade-*")
@@ -92,34 +112,13 @@ class PracticeTest(unittest.TestCase):
         for username in ("lapsi1", "lapsi2", "vanhempi2"):
             self.assertFalse(self.call(username, "status")["autostart"])
 
-    def test_terminal_repetition_review_and_configuration_edit(self):
-        modes = []
-        nano = False
-        for _ in range(13):
-            lesson = self.call("lapsi1", "begin", mode="terminal")
-            command = lesson["hint"]
-            modes.append(command.split()[0])
-            self.assertFalse(self.call("lapsi1", "answer", text=command + "; ls")["passed"])
-            if lesson["edit"]:
-                nano = True
-                self.assertFalse(self.call("lapsi1", "answer", text=command, file="kieli=oletus")["passed"])
-                setting = lesson["prompt"].split("riviksi ")[1].split(".")[0]
-                result = self.call("lapsi1", "answer", text=command, file=setting + "\n")
-            else:
-                result = self.call("lapsi1", "answer", text=command)
-            self.assertTrue(result["passed"])
-        self.assertEqual(modes[:4], ["pwd", "ls", "pwd", "cd"])
-        self.assertIn(modes[4], modes[:4])
-        self.assertTrue(nano)
-        self.assertEqual(self.call("lapsi2", "begin", mode="terminal")["hint"], "pwd")
-
-    def test_creative_writing_and_targeted_reset(self):
-        self.call("lapsi1", "begin", mode="creative")
-        self.assertFalse(self.call("lapsi1", "answer", text="Olipa kerran.")["passed"])
-        self.assertTrue(self.call("lapsi1", "answer",
-                                  text="Olipa kerran pieni kissa joka asui suuressa talossa.")["passed"])
-        self.call("lapsi2", "begin", mode="terminal")
-        self.call("lapsi2", "answer", text="pwd")
+    def test_targeted_reset_and_legacy_attempts(self):
+        for username in ("lapsi1", "lapsi2"):
+            lesson = self.call(username, "begin", mode="words")
+            self.call(username, "answer", text=lesson["prompt"])
+        with progress.database(self.path, "rw") as db:
+            db.execute("INSERT INTO attempts(username, mode, passed) VALUES ('lapsi1', 'terminal', 1)")
+        self.assertEqual(self.call("lapsi1", "status")["count"], 1)
         progress.reset(self.path, "lapsi1")
         self.assertEqual(self.call("lapsi1", "status")["count"], 0)
         self.assertEqual(self.call("lapsi2", "status")["count"], 1)
@@ -148,11 +147,7 @@ class PracticeTest(unittest.TestCase):
 
 
 class LessonsTest(unittest.TestCase):
-    def test_letter_adaptation_and_metrics(self):
-        first = set(lessons.LETTER_GROUPS[0])
-        self.assertEqual(set(lessons.typing_prompt({}, random.Random(4))) - {" "}, first)
-        stats = {letter: (10, 10) for letter in first}
-        self.assertTrue(set(lessons.typing_prompt(stats, random.Random(4))) & set("eno"))
+    def test_typing_metrics(self):
         hits, accuracy, wpm = lessons.typing_result("aä ö", "aä o", 12)
         self.assertEqual((accuracy, wpm, hits["ä"], hits["ö"]), (75, 3, (1, 1), (1, 0)))
 
@@ -172,7 +167,7 @@ class LessonsTest(unittest.TestCase):
             with progress.database(path, "ro") as db:
                 self.assertEqual(db.execute("SELECT * FROM completions").fetchall(),
                                  [("lapsi1", "old")])
-                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], progress.SCHEMA_VERSION)
             backup, = path.parent.glob("progress-before-upgrade-*")
             with progress.database(backup, "ro") as db:
                 self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)

@@ -101,6 +101,23 @@ class DesktopDefaultsTest(unittest.TestCase):
                 desktop_defaults.migrate_trainer_shortcuts(config, home)
                 self.assertEqual(shortcut.read_text(), "personal shortcut")
 
+    def test_writing_app_shortcut_rename(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            config = home / ".config"
+            desktop = home / "Desktop"
+            desktop.mkdir()
+            old = desktop / "oppikone.desktop"
+            old.write_text("[Desktop Entry]\nType=Application\nExec=/usr/bin/python3 -B /usr/local/lib/oppikone/app.py\n")
+            source = home / "kisakirjoittaja.desktop"
+            source.write_text("[Desktop Entry]\nType=Application\nName=Kisakirjoittaja\n")
+            with patch.object(desktop_defaults, "WRITING_APP", (str(source),)), \
+                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
+                    patch.object(desktop_defaults.subprocess, "run"):
+                desktop_defaults.migrate_writing_shortcut(config, home)
+                self.assertFalse(old.exists())
+                self.assertEqual((desktop / source.name).read_text(), source.read_text())
+
     def test_removal_preserves_unrelated_entry_with_same_name(self):
         with tempfile.TemporaryDirectory() as temporary:
             desktop = Path(temporary)

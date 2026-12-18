@@ -10,7 +10,7 @@ import tempfile
 
 WALLPAPERS = Path("/usr/local/share/oppikone/wallpapers")
 APPLICATIONS = (
-    "/usr/local/share/applications/oppikone.desktop",
+    "/usr/local/share/applications/kisakirjoittaja.desktop",
     "/usr/local/share/applications/koodipaja.desktop",
     "/usr/share/applications/tuxpaint.desktop",
     "/usr/share/applications/qterminal.desktop",
@@ -19,6 +19,7 @@ APPLICATIONS = (
     "/usr/share/applications/org.gnome.Mahjongg.desktop",
 )
 TRAINER = ("/usr/local/share/applications/koodipaja.desktop",)
+WRITING_APP = ("/usr/local/share/applications/kisakirjoittaja.desktop",)
 RETIRED_CODING_SHORTCUTS = {
     "koodipolku.desktop": "/usr/bin/python3 -B /usr/local/lib/oppikone/coding.py",
 }
@@ -166,8 +167,23 @@ def migrate_trainer_shortcuts(config, home):
     marker.touch()
 
 
+def migrate_writing_shortcut(config, home):
+    marker = config / "oppikone/kisakirjoittaja-shortcut-v1"
+    if marker.exists():
+        return
+    desktop = desktop_directory(home)
+    remove_obsolete_shortcuts(desktop, {
+        "oppikone.desktop": "/usr/bin/python3 -B /usr/local/lib/oppikone/app.py",
+    })
+    install_shortcuts(desktop, WRITING_APP)
+    trust_shortcuts(desktop, WRITING_APP)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+
+
 if __name__ == "__main__":
     home = Path.home()
     config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     apply_defaults(config, home)
     migrate_trainer_shortcuts(config, home)
+    migrate_writing_shortcut(config, home)

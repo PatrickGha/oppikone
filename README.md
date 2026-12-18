@@ -58,7 +58,7 @@ host-specific preview.
 After an install or update, sign out of LXQt and sign back in (or reboot).
 Each account gets the Leech theme, a visible **Valikko** launcher, and the
 BlueFeathers wallpaper the first time it enters LXQt with these defaults.
-Desktop shortcuts include Oppikone, Koodipaja, Tux Paint, QTerminal,
+Desktop shortcuts include Kisakirjoittaja, Koodipaja, Tux Paint, QTerminal,
 Aisleriot, Mines and Mahjongg, alongside Home and Trash. The installed shortcut
 copies are trusted individually so they open directly. FeatherPad and Nano are
 available from the application menu. An update removes the retired Koodipolku
@@ -69,17 +69,17 @@ personal desktop customization.
 To choose the DarkStreaks wallpaper, open desktop preferences and select
 `/usr/local/share/oppikone/wallpapers/DarkStreaks.png`.
 
-## Learning application
+## Kisakirjoittaja
 
-Open Oppikone from the LXQt menu. It opens automatically for child profiles.
-Close it with **Sulje** or the window controls. A parent can toggle **Avaa
-Oppikone lasten kirjautuessa** from the app. Challenges are optional. The
-desktop, terminal, files, educational applications and installed games work
-regardless of activity in Oppikone.
-
-All four family accounts can practice adaptive letters, Finnish words and
-sentences, creative writing and introductory terminal exercises offline.
-Successful exercises earn achievements and extra in-app story prompts.
+Open Kisakirjoittaja from the LXQt menu or desktop shortcut. It opens
+automatically for child profiles when enabled by a parent in settings.
+The app offers Finnish word and sentence typing practice and measures accuracy
+and five-character words per minute. Timing starts at the first keystroke.
+The bottom-right settings cog provides a target speed, an inactivity reset
+interval (default 15 seconds, 0 disables it), capitalization and punctuation
+preferences, and light/dark appearance. Settings are saved per profile. A
+pause after typing starts clears the entry and presents the same text again.
+Kisakirjoittaja and Koodipaja use the same Tk theme styles and colors.
 
 Koodipaja provides offline Finnish Python programming lessons from beginner
 to advanced topics, including spaced repetition.

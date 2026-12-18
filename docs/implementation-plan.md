@@ -24,7 +24,7 @@ installation or update. Provide DarkStreaks as an alternate wallpaper and
 preserve subsequent user customizations. Koodipaja provides structured Python
 practice and a locally generated curriculum database on fresh installs and updates.
 Trust the installed copies of application shortcuts individually through GVFS.
-Keep Home and Trash on the desktop with Oppikone, Koodipaja, Tux Paint,
+Keep Home and Trash on the desktop with Kisakirjoittaja, Koodipaja, Tux Paint,
 QTerminal and the three games.
 
 Capture the working laptop's package selection, icon and LXQt defaults,
@@ -37,7 +37,7 @@ dated APT snapshot to reproduce a historical package set.
 ## Accounts, progress and internet
 
 Four standard family accounts each have an independent profile. Children use
-a normal Debian LXQt session. They can close or skip Oppikone at any point and
+a normal Debian LXQt session. They can close or skip Kisakirjoittaja at any point and
 open the terminal, files, applications and games directly from the desktop.
 Parents have normal internet access without sudo, and the maintenance
 administrator retains normal internet and administrative access.
@@ -54,51 +54,28 @@ test. Keep all networking policy independent of Oppikone progress and uptime.
 A systemd-managed unprivileged Python service owns SQLite. The kernel supplies
 the UID of each Unix socket peer, which the service maps to the Linux account.
 The LXQt login entry checks the child's autostart setting through this service.
-Either parent can disable or re-enable autostart for both children in Oppikone.
+Either parent can disable or re-enable autostart for both children in Kisakirjoittaja.
 All four accounts can launch the app manually from the menu. Start with one
 lightweight Tkinter process per open window and keep the service local and
 offline. Measure actual memory and disk usage on Debian before expanding the
 package list.
 
 Keep exercise and UI content Finnish and source code and developer docs English.
-Record results and letter statistics per profile. Award offline achievements
-for milestones and offer extra in-app story prompts after five successful
-exercises. The standard lessons and all installed games stay available.
-Future additions can include app appearance options, offline educational
-extras, and game-themed activities. Store creative-writing completion without
-storing the writing itself. Install and update preserve progress and autostart
-preferences. Back up schema v1 or v2 before migrating. Migration removes the
-obsolete simulated network reward field. Targeted resets back up the state and
-clear one profile's recorded learning progress.
+Record typing results and settings per profile. Installer updates preserve
+existing progress and autostart preferences, and back up older schemas before
+migration. Targeted resets back up and clear one profile's recorded progress.
 
 ## Typing curriculum
 
-1. **Current slice.** Start with `a i s t`. Introduce letter groups as the
-   learner accumulates accurate attempts and favor letters with more errors or
-   sparse practice. Blend in Finnish words using known letters. Offer separate
-   word, sentence and creative-writing modes. Copied exercises record
-   positional accuracy and five-character words per minute measured from prompt
-   display. Creative prompts check a minimum word count.
-2. **Next iteration.** Expand the original Finnish word and sentence sets.
-   Track actual keystrokes to account for corrections and time from the first
-   keystroke. Add review scheduling for weak letters, shift and punctuation
-   practice, a progression view, and optional parent feedback on open writing.
+Kisakirjoittaja offers word and sentence practice. Copied exercises record
+positional accuracy and five-character words per minute measured from the first
+keystroke. The learner can set a target speed, an inactivity reset interval,
+punctuation and capitalization preferences, and light/dark appearance. An
+inactivity reset clears the entry while preserving the current prompt.
+Future material expansion can build on these settings.
 
-## Terminal curriculum
-
-| Module | Material and checks |
-| --- | --- |
-| 1. Orientation | Repeat `pwd`, `ls`, `cd` and `cat`. Vary names and ask learners to predict and inspect results. The current slice gives simulated feedback for these basic commands and a review every fifth success. |
-| 2. First edits | Introduce nano, opening, saving and exiting, and editing one setting at a time. The current slice opens nano in QTerminal on a temporary practice configuration and checks the saved value. Expand to comments, multiple keys and undo. |
-| 3. Files | Practice absolute and relative paths, `mkdir`, `touch`, `cp`, `mv` and careful deletion. Generate fresh practice trees and verify their resulting state. |
-| 4. Processes and resources | Use `ps`, `top`, `free`, `df` and `du`. Read output and compare resource consumption. Practice managing only exercise processes. |
-| 5. Permissions | Read `ls -l`, apply modes with `chmod`, and distinguish owner, group and other using practice files. |
-| 6. Text and scripting | Use `grep`, `sort`, `wc`, pipes and redirection. Build small shell scripts with arguments, variables, conditions and exit status. |
-
-Expand each module with worked examples, randomized variations, repeated
-practice, a mixed review every fifth exercise, and later review sessions
-weighted toward prior mistakes. Run practical work in an account-owned practice
-directory. Use observable results for exercise checks where possible.
+Koodipaja contains a separate Finnish programming curriculum and spaced
+repetition schedule. Both apps use a shared Tk theme and install system-wide.
 
 ## Acceptance and rollout
 
@@ -111,7 +88,7 @@ directory. Use observable results for exercise checks where possible.
    controls, role isolation, independent progress, typing metrics and recovery
    after service restart. With the app closed or its service stopped, verify
    the desktop, terminal, files and games remain usable. Play each game
-   offline and complete a nano exercise through QTerminal.
+   offline and verify the writing and programming exercises.
 4. Verify Finnish input, app translations, brightness keys, suspend, Wi-Fi,
    sound, touchpad, available disk space and responsiveness with Firefox open
    on the physical HP Stream.

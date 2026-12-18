@@ -8,5 +8,5 @@ trap 'rm -rf -- "$build"' EXIT
 rustc --edition=2021 -C opt-level=s -C strip=symbols src/main.rs -o "$build/koodipaja"
 python3 -B build_curriculum.py "$build/curriculum.sqlite3"
 install -d -m 0755 "$destination"
-install -m 0644 "$build/curriculum.sqlite3" trainer.tcl "$destination/"
+install -m 0644 "$build/curriculum.sqlite3" trainer.tcl theme.tcl "$destination/"
 install -m 0755 "$build/koodipaja" "$destination/"

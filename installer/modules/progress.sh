@@ -25,8 +25,9 @@ install_progress() {
     run install -m 0644 "$repo"/src/oppikone/{lessons,service,app}.py /usr/local/lib/oppikone
 
     run install -d -m 0755 /usr/local/share/applications /etc/xdg/autostart
-    run install -m 0644 "$repo/installer/desktop/oppikone.desktop" /usr/local/share/applications/
-    run install -m 0644 "$repo/installer/desktop/oppikone-autostart.desktop" /etc/xdg/autostart/
+    run install -m 0644 "$repo/installer/desktop/kisakirjoittaja.desktop" /usr/local/share/applications/
+    run install -m 0644 "$repo/installer/desktop/kisakirjoittaja-autostart.desktop" /etc/xdg/autostart/
+    run rm -f /usr/local/share/applications/oppikone.desktop /etc/xdg/autostart/oppikone-autostart.desktop
     run install -m 0644 "$repo/installer/systemd/oppikone.service" /etc/systemd/system/
     run systemctl daemon-reload
     run systemctl enable oppikone.service

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Oppikone
-Comment=Harjoittele kirjoittamista ja päätteen käyttöä
+Name=Kisakirjoittaja
+Comment=Harjoittele kirjoitusnopeutta ja tarkkuutta
 Exec=/usr/bin/python3 -B /usr/local/lib/oppikone/app.py
 Icon=applications-education
 Categories=Education;

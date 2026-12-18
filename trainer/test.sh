@@ -6,6 +6,7 @@ trap 'rm -rf -- "$work"' EXIT
 export XDG_STATE_HOME="$work/state"
 ./build.sh "$work/app"
 app="$work/app/koodipaja"
+[[ -f "$work/app/theme.tcl" ]]
 [[ $("$app" lessons | wc -l) == 926 ]]
 [[ $("$app" lessons | sed -n '1p') == 101001 ]]
 [[ $(sqlite3 "$work/app/curriculum.sqlite3" 'SELECT count(*) FROM sections') == 64 ]]
