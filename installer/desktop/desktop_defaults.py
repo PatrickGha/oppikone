@@ -96,16 +96,16 @@ def remove_obsolete_shortcuts(desktop):
             shortcut.unlink()
 
 
-def install_shortcuts(desktop):
-    for application in map(Path, APPLICATIONS):
+def install_shortcuts(desktop, applications=None):
+    for application in map(Path, APPLICATIONS if applications is None else applications):
         destination = desktop / application.name
         if not destination.exists() and not destination.is_symlink():
             shutil.copyfile(application, destination)
             destination.chmod(0o755)
 
 
-def trust_shortcuts(desktop):
-    for application in map(Path, APPLICATIONS):
+def trust_shortcuts(desktop, applications=None):
+    for application in map(Path, APPLICATIONS if applications is None else applications):
         shortcut = desktop / application.name
         if (shortcut.is_file() and not shortcut.is_symlink() and
                 shortcut.read_bytes() == application.read_bytes()):
@@ -151,3 +151,10 @@ if __name__ == "__main__":
     home = Path.home()
     config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     apply_defaults(config, home)
+    trainer_marker = config / "oppikone/koodipaja-shortcut-v1"
+    if not trainer_marker.exists():
+        desktop = desktop_directory(home)
+        trainer = ("/usr/local/share/applications/koodipaja.desktop",)
+        install_shortcuts(desktop, trainer)
+        trust_shortcuts(desktop, trainer)
+        trainer_marker.touch()

@@ -94,3 +94,25 @@ PYTHONPATH=src/oppikone python3 -m unittest discover -s tests -v
 
 See the [implementation plan](docs/implementation-plan.md) for the full
 curriculum, Debian testing and HP Stream verification.
+
+## Python trainer
+
+Koodipaja opens from Education or its desktop shortcut. Drag either divider
+to resize the editor, output and exercise panes. Choose a lesson, edit its
+starter code and press **Suorita** or F5. The four Finnish exercises check
+standard output and remember completed exercise IDs for each Linux user in
+`~/.local/state/oppikone/trainer.sqlite3` (or under `XDG_STATE_HOME`).
+
+Install and update build the native Rust executable locally with Debian's
+rustc. Tk provides the window and SQLite stores the curriculum. Building
+uses no Cargo registry packages. For a development build, run
+`trainer/build.sh /tmp/koodipaja` and launch `/tmp/koodipaja/koodipaja`.
+The development machine needs rustc, sqlite3, Tk (wish), Python 3, GNU
+coreutils and util-linux.
+
+Edit `trainer/curriculum.sql` to add exercises with stable numeric IDs.
+Each row selects its language. Add interpreters in `trainer/src/runner.rs`.
+Programs run as the learner in a temporary working directory with a four-second
+timeout and bounded output. They have the learner's ordinary filesystem and
+network permissions. This version supports non-interactive scripts and grades
+their output. It does not evaluate which coding technique produced the answer.

@@ -27,6 +27,8 @@ configure_desktop() {
 }
 
 install_learning_desktop() {
+    run bash "$repo/trainer/build.sh" /usr/local/lib/oppikone/trainer
+    run install -m 0644 "$repo/installer/desktop/koodipaja.desktop" /usr/local/share/applications/
     local destination=/usr/local/share/oppikone/wallpapers
     run install -d -m 0755 "$destination"
     run install -m 0644 "$repo"/installer/wallpapers/{BlueFeathers,DarkStreaks}.png "$destination/"

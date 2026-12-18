@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Koodipaja
+Comment=Harjoittele Python-ohjelmointia
+Exec=/usr/local/lib/oppikone/trainer/koodipaja
+Icon=applications-development
+Categories=Education;
+Terminal=false
