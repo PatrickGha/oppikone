@@ -5,11 +5,12 @@ The target is Debian 13 with a minimal LXQt desktop, 2 GB RAM and 32 GB storage.
 
 ## Install on Debian 13
 
-Install minimal Debian with a working package mirror, Git, and an administrative account with sudo access. Clone this repository and run the following from the checkout.
+Install minimal Debian with a working package mirror and an administrative
+account with sudo access. Copy the executable `install` from this repository
+(or use a checkout) and run it.
 
 ```sh
-./install.sh --dry-run
-sudo ./install.sh
+sudo ./install
 ```
 
 Reboot to load the Finnish keyboard layout and the LXQt/LightDM session.
@@ -32,26 +33,34 @@ group or to replace a different selected display manager.
 ## Update or reset
 
 ```sh
-git pull --ff-only
-./install.sh --dry-run --update
-sudo ./install.sh --update
-./install.sh --dry-run --reset-progress oppilapsi1
-sudo ./install.sh --reset-progress oppilapsi1
+sudo ./install
 ```
 
-Update applies the current checkout and refreshes the packages in its manifests.
+The same command installs or updates Oppikone from GitHub's default branch.
+It downloads the current published version into a temporary directory, so
+local checkout changes do not prevent an update. The installer uses the
+administrator's existing GitHub credentials when available. If access to the
+private repository is rejected, it generates a root-owned SSH deploy key and
+shows the public key for one-time registration under the repository's
+[Deploy keys settings](https://github.com/PatrickGha/oppikone/settings/keys).
+Leave write access disabled. Once registered, subsequent updates use that key.
+The private key stays in `/etc/oppikone/github` on the target machine.
+
 Both installation and update build Koodipaja system-wide from the repository,
 including the complete curriculum database generated from the tracked lesson
 sources. Each user's Koodipaja progress and preferences persist in that user's
-state directory.
-From the maintenance account, use `git pull --ff-only` before updating to a new
-GitHub revision. The checkout needs read access to the private repository.
-Install and update preserve existing challenge progress. Reset makes a private
-SQLite backup and clears the named profile's learning progress. SQLite state
-and backups live in `/var/lib/oppikone`. Keep that directory, real household data,
-credentials and keys outside Git. Dry-run prints commands and uses the current
-host for read-only account and desktop checks. Run it on the target for a
-host-specific preview.
+state directory. For development or installation from an existing source
+snapshot, use `sudo ./install.sh --local`. To preview the installation from a
+checkout, use `./install --dry-run`.
+
+Reset makes a private SQLite backup and clears the named profile's learning
+progress. SQLite state and backups live in `/var/lib/oppikone`.
+
+```sh
+sudo ./install.sh --reset-progress oppilapsi1
+```
+
+Keep state, real household data, credentials and keys outside Git.
 
 ## Desktop defaults
 

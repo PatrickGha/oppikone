@@ -1,0 +1,130 @@
+#!/bin/bash
+# Download the published revision and run its installer. This file can also be
+# copied individually onto a machine whose existing checkout cannot be updated.
+set -euo pipefail
+
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+remote=git@github.com:PatrickGha/oppikone.git
+key_directory=/etc/oppikone/github
+key=$key_directory/deploy-key
+known_hosts=$key_directory/known_hosts
+workspace=
+
+usage() {
+    cat <<'HELP'
+Käyttö: sudo ./install [--update | --dry-run | --local]
+       sudo ./install --reset-progress USER
+
+Lataa uusin Oppikone GitHubista ja asenna tai päivitä se.
+--local  Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
+HELP
+}
+
+clone_latest() {
+    local destination=$1
+    shift
+    "$@" git clone --depth 1 --single-branch --branch master "$remote" "$destination"
+}
+
+register_deploy_key() {
+    install -d -m 0700 "$key_directory"
+    if [[ ! -f $key ]]; then
+        ssh-keygen -q -t ed25519 -N '' -C "oppikone-$(hostname)" -f "$key"
+    fi
+    chmod 0600 "$key"
+    if [[ ! -f $key.pub ]]; then
+        ssh-keygen -y -f "$key" > "$key.pub"
+    fi
+    # GitHub's published Ed25519 host key, independently verified before use.
+    printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known_hosts"
+    chmod 0600 "$known_hosts"
+}
+
+clone_with_deploy_key() {
+    clone_latest "$1" env GIT_TERMINAL_PROMPT=0 \
+        "GIT_SSH_COMMAND=ssh -F /dev/null -i $key -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile=$known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519"
+}
+
+main() {
+    local argument local_only=false dry_run=false
+    for argument in "$@"; do
+        case "$argument" in
+            --local|--reset-progress) local_only=true ;;
+            --dry-run) dry_run=true ;;
+            --help) usage; return ;;
+        esac
+    done
+    if "$local_only" || "$dry_run"; then
+        if "$dry_run" && ! "$local_only"; then
+            printf '%s\n' '  Lataa GitHubin master-haara väliaikaiseen asennuskansioon.'
+        fi
+        [[ -f $repo/install.sh ]] || { usage; return 1; }
+        exec bash "$repo/install.sh" --local "$@"
+    fi
+
+    [[ $EUID == 0 ]] || { printf '%s\n' 'Suorita sudo ./install.' >&2; return 1; }
+    . /etc/os-release
+    [[ $ID == debian && $VERSION_ID == 13 ]] || { printf '%s\n' 'Asennus vaatii Debian 13:n.' >&2; return 1; }
+    if ! command -v git >/dev/null || ! command -v ssh-keygen >/dev/null; then
+        apt-get update
+        apt-get install -y --no-install-recommends git openssh-client
+    fi
+
+    local admin=${SUDO_USER:-$(stat -c '%U' "$repo")}
+    workspace=$(mktemp -d /tmp/oppikone-install.XXXXXXXX)
+    trap 'rm -rf -- "$workspace"' EXIT
+    # The administrator's Git credential helpers and SSH keys run as that user.
+    # Clone beside the existing checkout so local edits do not obstruct updates.
+    local checkout=$workspace/source
+    local -a as_admin=()
+    if [[ $admin != root ]]; then
+        chown "$admin" "$workspace"
+        as_admin=(runuser -u "$admin" --)
+    fi
+    if [[ -f $key ]]; then
+        register_deploy_key
+        if ! clone_with_deploy_key "$checkout"; then
+            register_and_retry "$checkout"
+        fi
+    else
+        # Reuse a configured HTTPS origin if it refers to the same project.
+        local configured
+        configured=$(git -c safe.directory="$repo" -C "$repo" config --get remote.origin.url 2>/dev/null || true)
+        case "$configured" in
+            https://github.com/PatrickGha/oppikone|https://github.com/PatrickGha/oppikone.git)
+                remote=$configured ;;
+        esac
+        if ! clone_latest "$checkout" "${as_admin[@]}" env GIT_TERMINAL_PROMPT=0 \
+                'GIT_SSH_COMMAND=ssh -o BatchMode=yes' LC_ALL=C 2>"$workspace/clone-error"; then
+            cat "$workspace/clone-error" >&2
+            if ! grep -Eqi 'permission denied|authentication failed|could not read username|repository not found|publickey|could not read from remote repository|host key verification failed' "$workspace/clone-error"; then
+                return 1
+            fi
+            remote=git@github.com:PatrickGha/oppikone.git
+            register_and_retry "$checkout"
+        fi
+    fi
+    printf 'Asennetaan Oppikone-versio %s.\n' "$(git -c safe.directory="$checkout" -C "$checkout" rev-parse --short HEAD)"
+    bash "$checkout/install.sh" --local "$@"
+}
+
+register_and_retry() {
+    local destination=$1
+    register_deploy_key
+    printf '\n%s\n' 'Lisää seuraava julkinen avain GitHubissa vain lukuoikeudella (Deploy keys):' \
+        'https://github.com/PatrickGha/oppikone/settings/keys'
+    cat "$key.pub"
+    printf '%s\n' 'Älä valitse Allow write access -kohtaa.'
+    if [[ -t 0 ]]; then
+        read -r -p 'Paina Enter, kun avain on lisätty. ' _
+        rm -rf -- "$destination"
+        clone_with_deploy_key "$destination"
+    else
+        printf '%s\n' 'Kun avain on lisätty, suorita sudo ./install uudelleen.' >&2
+        return 1
+    fi
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    main "$@"
+fi
