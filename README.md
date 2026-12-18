@@ -6,8 +6,8 @@ The target is Debian 13 with a minimal LXQt desktop, 2 GB RAM and 32 GB storage.
 ## Install on Debian 13
 
 Install minimal Debian with a working package mirror and an administrative
-account with sudo access. Copy the executable `install` from this repository
-(or use a checkout) and run it.
+account with sudo access. Copy the complete source tree from this repository
+to the target machine and run the installer in that directory.
 
 ```sh
 sudo ./install
@@ -36,22 +36,23 @@ group or to replace a different selected display manager.
 sudo ./install
 ```
 
-The same command installs or updates Oppikone from GitHub's default branch.
-It downloads the current published version into a temporary directory, so
-local checkout changes do not prevent an update. The installer uses the
-administrator's existing GitHub credentials when available. If access to the
-private repository is rejected, it generates a root-owned SSH deploy key and
-shows the public key for one-time registration under the repository's
-[Deploy keys settings](https://github.com/PatrickGha/oppikone/settings/keys).
-Leave write access disabled. Once registered, subsequent updates use that key.
+The same command installs or updates Oppikone from the source tree staged on
+the target machine. The development machine can transfer a fresh GitHub
+revision as an archive or via SSH before each update. The target needs access
+to Debian's package mirror; GitHub credentials are unnecessary for this workflow.
+
+For direct GitHub downloads, `sudo ./install --download` (or running the
+standalone `install` file without a source tree) downloads the published
+version into a temporary directory. If existing GitHub credentials are
+rejected, that workflow supports one-time registration of a read-only deploy
+key under the repository's [Deploy keys settings](https://github.com/PatrickGha/oppikone/settings/keys).
 The private key stays in `/etc/oppikone/github` on the target machine.
 
 Both installation and update build Koodipaja system-wide from the repository,
 including the complete curriculum database generated from the tracked lesson
 sources. Each user's Koodipaja progress and preferences persist in that user's
-state directory. For development or installation from an existing source
-snapshot, use `sudo ./install.sh --local`. To preview the installation from a
-checkout, use `./install --dry-run`.
+state directory. To preview the staged installation, use `./install --dry-run`.
+The original `sudo ./install.sh` command also installs from the local tree.
 
 Reset makes a private SQLite backup and clears the named profile's learning
 progress. SQLite state and backups live in `/var/lib/oppikone`.

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Download the published revision and run its installer. This file can also be
-# copied individually onto a machine whose existing checkout cannot be updated.
+# Install a staged source tree directly. This file can also bootstrap a machine
+# that has no source tree yet, by downloading the published revision.
 set -euo pipefail
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -12,11 +12,12 @@ workspace=
 
 usage() {
     cat <<'HELP'
-Käyttö: sudo ./install [--update | --dry-run | --local]
+Käyttö: sudo ./install [--update | --dry-run | --local | --download]
        sudo ./install --reset-progress USER
 
-Lataa uusin Oppikone GitHubista ja asenna tai päivitä se.
---local  Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
+Asenna tai päivitä Oppikone tästä hakemistosta.
+--local     Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
+--download  Lataa uusin versio GitHubista ennen asennusta.
 HELP
 }
 
@@ -46,20 +47,26 @@ clone_with_deploy_key() {
 }
 
 main() {
-    local argument local_only=false dry_run=false
+    local argument local_only=false download=false dry_run=false
+    local -a installer_args=()
     for argument in "$@"; do
         case "$argument" in
+            --download) download=true; continue ;;
             --local|--reset-progress) local_only=true ;;
             --dry-run) dry_run=true ;;
             --help) usage; return ;;
         esac
+        installer_args+=("$argument")
     done
+    if [[ -f $repo/install.sh ]] && ! "$download"; then
+        local_only=true
+    fi
     if "$local_only" || "$dry_run"; then
         if "$dry_run" && ! "$local_only"; then
             printf '%s\n' '  Lataa GitHubin master-haara väliaikaiseen asennuskansioon.'
         fi
         [[ -f $repo/install.sh ]] || { usage; return 1; }
-        exec bash "$repo/install.sh" --local "$@"
+        exec bash "$repo/install.sh" --local "${installer_args[@]}"
     fi
 
     [[ $EUID == 0 ]] || { printf '%s\n' 'Suorita sudo ./install.' >&2; return 1; }
@@ -105,7 +112,7 @@ main() {
         fi
     fi
     printf 'Asennetaan Oppikone-versio %s.\n' "$(git -c safe.directory="$checkout" -C "$checkout" rev-parse --short HEAD)"
-    bash "$checkout/install.sh" --local "$@"
+    bash "$checkout/install.sh" --local "${installer_args[@]}"
 }
 
 register_and_retry() {

@@ -6,8 +6,6 @@ repo=$PWD
 dry_run=false
 mode=install
 reset_user=
-local_only=false
-original_args=("$@")
 
 usage() {
     cat <<'HELP'
@@ -16,7 +14,7 @@ Käyttö: ./install.sh [--dry-run] [--local] [--update | --reset-progress USER]
 
 Asenna tai päivitä Oppikone Debian 13:ssa.
 --dry-run              Näytä suunnitellut komennot suorittamatta niitä.
---update               Päivitä olemassa oleva asennus GitHubista.
+--update               Päivitä olemassa oleva asennus tästä lähdekoodista.
 --local                Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
 --reset-progress USER  Varmuuskopioi tietokanta ja nollaa vain käyttäjän USER edistyminen.
 HELP
@@ -25,7 +23,7 @@ HELP
 while (($#)); do
     case "$1" in
         --dry-run) dry_run=true ;;
-        --local) local_only=true ;;
+        --local) ;;
         --update)
             [[ $mode == install ]] || { usage >&2; exit 2; }
             mode=update
@@ -54,12 +52,6 @@ run() {
         "$@"
     fi
 }
-
-# The standalone launcher downloads the latest revision. Its fresh checkout
-# invokes this script with --local, so the installation runs exactly once.
-if ! "$local_only" && [[ $mode != reset && -x $repo/install ]]; then
-    exec "$repo/install" "${original_args[@]}"
-fi
 
 installed_state=/var/lib/oppikone
 installed_program=/usr/local/lib/oppikone/progress.py

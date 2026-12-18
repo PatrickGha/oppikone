@@ -7,7 +7,9 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
 ./install --dry-run > "$work/plan"
-grep -q 'Lataa GitHubin master-haara' "$work/plan"
+! grep -q 'Lataa GitHubin master-haara' "$work/plan"
+./install --download --dry-run > "$work/download-plan"
+grep -q 'Lataa GitHubin master-haara' "$work/download-plan"
 grep -q 'trainer/build.sh' "$work/plan"
 ./install.sh --local --dry-run --update > "$work/local-plan"
 ! grep -q 'Lataa GitHubin master-haara' "$work/local-plan"
