@@ -25,7 +25,9 @@ installer creates the accounts locked, with separate home directories.
 | `oppivanhempi2` | Parent |
 
 Parent accounts are standard Linux users with a separate Oppikone role.
-Use the existing administrative account for maintenance. The installer leaves
+Use the existing administrative account for maintenance. Existing non-root
+members of Debian's `sudo` group also receive a Kisakirjoittaja profile and
+can manage the app's child autostart setting. The installer leaves
 SSH configuration, authorized keys, and existing administrative memberships
 alone. It refuses to adopt a conflicting username without its expected role
 group or to replace a different selected display manager.

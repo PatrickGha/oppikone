@@ -17,6 +17,30 @@ grep -q 'trainer/build.sh' "$work/plan"
 grep -q 'reset oppilapsi1' "$work/reset-plan"
 ! grep -q 'Lataa GitHubin master-haara' "$work/reset-plan"
 
+# Existing sudo administrators receive app profiles while family roles stay intact.
+(
+    source installer/modules/accounts.sh
+    source installer/modules/progress.sh
+    repo=$PWD
+    installed_state="$work/state"
+    installed_program="$work/progress.py"
+    getent() {
+        case "$*" in
+            'group sudo') printf '%s\n' 'sudo:x:27:ville,oppilapsi1' ;;
+            passwd) printf '%s\n' 'root:x:0:0:root:/root:/bin/bash' \
+                'ville:x:1000:1000:Ville:/home/ville:/bin/bash' \
+                'oppilapsi1:x:1001:1001:Child:/home/oppilapsi1:/bin/bash' \
+                'someone:x:1002:1002:Other:/home/someone:/bin/bash' ;;
+            *) return 1 ;;
+        esac
+    }
+    run() { printf '%s ' "$@"; printf '\n'; }
+    install_progress
+) > "$work/profile-plan"
+grep -q 'ville=parent' "$work/profile-plan"
+grep -q 'oppilapsi1=child' "$work/profile-plan"
+! grep -Eq 'root=parent|someone=parent|oppilapsi1=parent' "$work/profile-plan"
+
 # A fresh master snapshot is independent of the existing working tree.
 git init --quiet --initial-branch=master "$work/repository"
 printf 'published\n' > "$work/repository/version.txt"

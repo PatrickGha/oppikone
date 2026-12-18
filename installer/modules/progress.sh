@@ -1,9 +1,22 @@
 install_progress() {
-    local index file
+    local index file username gid sudo_gid sudo_members
     local -a profiles=()
     for index in "${!family_accounts[@]}"; do
         profiles+=("${family_accounts[index]}=${family_roles[index]#oppikone-}")
     done
+
+    # Existing maintenance administrators may use the writing trainer too.
+    # Their app-level parent role does not change any Linux account or group.
+    IFS=: read -r _ _ sudo_gid sudo_members <<< "$(getent group sudo || true)"
+    if [[ -n $sudo_gid ]]; then
+        while IFS=: read -r username _ _ gid _; do
+            if [[ $username != root && ( $gid == "$sudo_gid" || ,$sudo_members, == *",$username,"* ) ]]; then
+                if [[ " ${family_accounts[*]} " != *" $username "* ]]; then
+                    profiles+=("$username=parent")
+                fi
+            fi
+        done < <(getent passwd)
+    fi
 
     if ! getent passwd oppikone-service >/dev/null; then
         run useradd --system --user-group --home-dir "$installed_state" \
