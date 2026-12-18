@@ -50,15 +50,60 @@ class DesktopDefaultsTest(unittest.TestCase):
             source.write_text("default", encoding="utf-8")
             with patch.object(desktop_defaults, "APPLICATIONS", (str(source),)), \
                     patch.object(desktop_defaults, "configure_file") as configure, \
-                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop):
+                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
+                    patch.object(desktop_defaults.subprocess, "run") as run:
                 desktop_defaults.apply_defaults(config, home)
                 shortcut = desktop / source.name
                 self.assertEqual(shortcut.read_text(), "default")
                 self.assertTrue(shortcut.stat().st_mode & 0o100)
+                run.assert_called_once_with(["gio", "set", "-t", "string", str(shortcut),
+                                             "metadata::trust", "true"], check=True)
                 shortcut.write_text("personal shortcut", encoding="utf-8")
                 desktop_defaults.apply_defaults(config, home)
                 self.assertEqual(configure.call_count, 3)
                 self.assertEqual(shortcut.read_text(), "personal shortcut")
+
+    def test_existing_profile_migrates_without_resetting_appearance(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            config = home / ".config"
+            marker = config / "oppikone/desktop-defaults-v1"
+            marker.parent.mkdir(parents=True)
+            marker.touch()
+            desktop = home / "Desktop"
+            desktop.mkdir()
+            for name, command in desktop_defaults.OBSOLETE_SHORTCUTS.items():
+                (desktop / name).write_text(
+                    f"[Desktop Entry]\nType=Application\nExec={command}\n", encoding="utf-8")
+            source = home / "learning.desktop"
+            source.write_text("default", encoding="utf-8")
+            shortcut = desktop / source.name
+            shortcut.write_text("default", encoding="utf-8")
+            modified = home / "modified.desktop"
+            modified.write_text("default", encoding="utf-8")
+            (desktop / modified.name).write_text("personal shortcut", encoding="utf-8")
+            with patch.object(desktop_defaults, "APPLICATIONS", (str(source), str(modified))), \
+                    patch.object(desktop_defaults, "configure_file") as configure, \
+                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
+                    patch.object(desktop_defaults.subprocess, "run") as run:
+                desktop_defaults.apply_defaults(config, home)
+                configure.assert_called_once_with(
+                    config / "pcmanfm-qt/lxqt/settings.conf",
+                    Path("/usr/share/pcmanfm-qt/lxqt/settings.conf"),
+                    {"Desktop": {"DesktopShortcuts": "Home, Trash"}})
+                self.assertEqual(set(path.name for path in desktop.iterdir()),
+                                 {"learning.desktop", "modified.desktop"})
+                run.assert_called_once_with(["gio", "set", "-t", "string", str(shortcut),
+                                             "metadata::trust", "true"], check=True)
+                self.assertTrue((config / "oppikone/desktop-defaults-v2").exists())
+
+    def test_removal_preserves_unrelated_entry_with_same_name(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            desktop = Path(temporary)
+            shortcut = desktop / "nano.desktop"
+            shortcut.write_text("[Desktop Entry]\nType=Application\nExec=custom-app\n")
+            desktop_defaults.remove_obsolete_shortcuts(desktop)
+            self.assertTrue(shortcut.exists())
 
 
 if __name__ == "__main__":

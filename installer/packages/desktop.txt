@@ -7,6 +7,8 @@ dbus-user-session
 lxqt-core
 lxqt-themes
 xdg-user-dirs
+gvfs
+libglib2.0-bin
 lxqt-config-l10n
 lxqt-globalkeys-l10n
 lxqt-notificationd-l10n

@@ -53,9 +53,13 @@ host-specific preview.
 After an install or update, sign out of LXQt and sign back in (or reboot).
 Each account gets the Leech theme, a visible **Valikko** launcher, and the
 BlueFeathers wallpaper the first time it enters LXQt with these defaults.
-Desktop shortcuts include Oppikone, Koodipolku, Tux Paint, FeatherPad, QTerminal,
-Nano, Aisleriot, Mines and Mahjongg. The defaults are also applied to new users.
-Later logins and installer reruns preserve personal desktop customization.
+Desktop shortcuts include Oppikone, Koodipolku, Tux Paint, QTerminal,
+Aisleriot, Mines and Mahjongg, alongside Home and Trash. The installed shortcut
+copies are trusted individually so they open directly. FeatherPad and Nano are
+available from the application menu. An update removes the previous default
+FeatherPad, Nano, Computer and Network shortcuts at the next LXQt login.
+The defaults also apply to new users. Later logins and installer reruns preserve
+personal desktop customization.
 To choose the DarkStreaks wallpaper, open desktop preferences and select
 `/usr/local/share/oppikone/wallpapers/DarkStreaks.png`.
 

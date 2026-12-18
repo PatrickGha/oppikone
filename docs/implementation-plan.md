@@ -23,6 +23,9 @@ desktop application shortcuts before each account's first LXQt session after
 installation or update. Provide DarkStreaks as an alternate wallpaper and
 preserve subsequent user customizations. Koodipolku replaces KTurtle with
 offline visual sequencing puzzles for young children.
+Trust the installed copies of application shortcuts individually through GVFS.
+Keep Home and Trash on the desktop with Oppikone, Koodipolku, Tux Paint,
+QTerminal and the three games.
 
 Capture the working laptop's package selection, icon and LXQt defaults,
 display manager, suspend and lid behavior, backlight provider, function keys,

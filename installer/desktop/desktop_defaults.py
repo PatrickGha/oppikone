@@ -1,5 +1,6 @@
 """Apply the Oppikone desktop defaults once, before an LXQt session starts."""
 
+import configparser
 import os
 from pathlib import Path
 import shutil
@@ -11,14 +12,18 @@ WALLPAPERS = Path("/usr/local/share/oppikone/wallpapers")
 APPLICATIONS = (
     "/usr/local/share/applications/oppikone.desktop",
     "/usr/local/share/applications/koodipolku.desktop",
-    "/usr/local/share/applications/nano.desktop",
     "/usr/share/applications/tuxpaint.desktop",
-    "/usr/share/applications/featherpad.desktop",
     "/usr/share/applications/qterminal.desktop",
     "/usr/share/applications/sol.desktop",
     "/usr/share/applications/org.gnome.Mines.desktop",
     "/usr/share/applications/org.gnome.Mahjongg.desktop",
 )
+OBSOLETE_SHORTCUTS = {
+    "featherpad.desktop": "featherpad %U",
+    "nano.desktop": "nano",
+    "computer.desktop": "pcmanfm-qt computer:///",
+    "network.desktop": "pcmanfm-qt network:///",
+}
 
 
 def update_section(text, section, values):
@@ -75,32 +80,71 @@ def desktop_directory(home):
     return directory
 
 
-def apply_defaults(config, home):
-    marker = config / "oppikone/desktop-defaults-v1"
-    if marker.exists():
-        return
-    configure_file(config / "lxqt/lxqt.conf", Path("/usr/share/lxqt/lxqt.conf"), {
-        "General": {"theme": "Leech", "icon_theme": "breeze-dark",
-                    "wallpaper_override": "false"},
-    })
-    configure_file(config / "lxqt/panel.conf", Path("/usr/share/lxqt/panel.conf"), {
-        "fancymenu": {"ownIcon": "true", "icon": "/usr/share/lxqt/themes/Leech/mainmenu.svg",
-                      "showText": "true", "text": "Valikko"},
-    })
-    configure_file(config / "pcmanfm-qt/lxqt/settings.conf",
-                   Path("/usr/share/pcmanfm-qt/lxqt/settings.conf"), {
-        "Desktop": {"Wallpaper": str(WALLPAPERS / "BlueFeathers.png"),
-                    "WallpaperMode": "zoom", "PerScreenWallpaper": "false",
-                    "SlideShowInterval": "0"},
-    })
-    desktop = desktop_directory(home)
+def remove_obsolete_shortcuts(desktop):
+    # PCManFM-Qt does not delete built-in shortcuts when starting with new settings.
+    for name, command in OBSOLETE_SHORTCUTS.items():
+        shortcut = desktop / name
+        if not shortcut.is_file():
+            continue
+        entry = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
+        try:
+            entry.read_string(shortcut.read_text(encoding="utf-8"))
+        except (configparser.Error, UnicodeError):
+            continue
+        if (entry.get("Desktop Entry", "Type", fallback="") == "Application" and
+                entry.get("Desktop Entry", "Exec", fallback="") == command):
+            shortcut.unlink()
+
+
+def install_shortcuts(desktop):
     for application in map(Path, APPLICATIONS):
         destination = desktop / application.name
         if not destination.exists() and not destination.is_symlink():
             shutil.copyfile(application, destination)
             destination.chmod(0o755)
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.touch()
+
+
+def trust_shortcuts(desktop):
+    for application in map(Path, APPLICATIONS):
+        shortcut = desktop / application.name
+        if (shortcut.is_file() and not shortcut.is_symlink() and
+                shortcut.read_bytes() == application.read_bytes()):
+            # libfm-qt uses this GVFS string attribute for per-file trust.
+            subprocess.run(["gio", "set", "-t", "string", str(shortcut),
+                            "metadata::trust", "true"], check=True)
+
+
+def apply_defaults(config, home):
+    initial_marker = config / "oppikone/desktop-defaults-v1"
+    migration_marker = config / "oppikone/desktop-defaults-v2"
+    if migration_marker.exists():
+        return
+    desktop = desktop_directory(home)
+    desktop_settings = {"DesktopShortcuts": "Home, Trash"}
+    if not initial_marker.exists():
+        configure_file(config / "lxqt/lxqt.conf", Path("/usr/share/lxqt/lxqt.conf"), {
+            "General": {"theme": "Leech", "icon_theme": "breeze-dark",
+                        "wallpaper_override": "false"},
+        })
+        configure_file(config / "lxqt/panel.conf", Path("/usr/share/lxqt/panel.conf"), {
+            "fancymenu": {"ownIcon": "true", "icon": "/usr/share/lxqt/themes/Leech/mainmenu.svg",
+                          "showText": "true", "text": "Valikko"},
+        })
+        desktop_settings.update({
+            "Wallpaper": str(WALLPAPERS / "BlueFeathers.png"),
+            "WallpaperMode": "zoom", "PerScreenWallpaper": "false",
+            "SlideShowInterval": "0",
+        })
+        install_shortcuts(desktop)
+    configure_file(config / "pcmanfm-qt/lxqt/settings.conf",
+                   Path("/usr/share/pcmanfm-qt/lxqt/settings.conf"), {
+        "Desktop": desktop_settings,
+    })
+    initial_marker.parent.mkdir(parents=True, exist_ok=True)
+    initial_marker.touch(exist_ok=True)
+    remove_obsolete_shortcuts(desktop)
+    trust_shortcuts(desktop)
+    migration_marker.touch()
 
 
 if __name__ == "__main__":
