@@ -82,3 +82,4 @@ install_packages
 configure_desktop
 configure_accounts
 install_progress
+install_learning_desktop

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Koodipolku
+Comment=Ohjaa robotti tähden luo nuolikomennoilla
+Exec=/usr/bin/python3 -B /usr/local/lib/oppikone/coding.py
+Icon=applications-development
+Categories=Education;
+Terminal=false

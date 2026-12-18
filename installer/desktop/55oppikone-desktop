@@ -1,0 +1,7 @@
+# Xsession sources this file as the logged-in user before the desktop starts.
+case "${DESKTOP_SESSION:-}:${STARTUP:-}" in
+    lxqt:*|*:startlxqt|*:/usr/bin/startlxqt)
+        /usr/bin/python3 -B /usr/local/lib/oppikone/desktop_defaults.py ||
+            printf '%s\n' 'Oppikone: työpöydän oletusasetusten käyttöönotto epäonnistui.' >&2
+        ;;
+esac

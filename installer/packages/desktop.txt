@@ -5,6 +5,8 @@ xserver-xorg
 xserver-xorg-input-libinput
 dbus-user-session
 lxqt-core
+lxqt-themes
+xdg-user-dirs
 lxqt-config-l10n
 lxqt-globalkeys-l10n
 lxqt-notificationd-l10n

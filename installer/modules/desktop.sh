@@ -25,3 +25,20 @@ configure_desktop() {
     run systemctl enable lightdm.service
     run systemctl set-default graphical.target
 }
+
+install_learning_desktop() {
+    local destination=/usr/local/share/oppikone/wallpapers
+    run install -d -m 0755 "$destination"
+    run install -m 0644 "$repo"/installer/wallpapers/{BlueFeathers,DarkStreaks}.png "$destination/"
+    run install -m 0644 "$repo"/installer/wallpapers/{README.md,COPYING} "$destination/"
+    run install -m 0644 "$repo/src/oppikone/coding.py" /usr/local/lib/oppikone/
+    run install -m 0644 "$repo"/installer/desktop/{koodipolku,nano}.desktop /usr/local/share/applications/
+    run install -m 0644 "$repo/installer/desktop/desktop_defaults.py" /usr/local/lib/oppikone/
+    run install -m 0644 "$repo/installer/desktop/55oppikone-desktop" /etc/X11/Xsession.d/
+
+    # Replace the previous coding application on existing installations.
+    if command -v dpkg-query >/dev/null &&
+        [[ $(dpkg-query -W -f='${db:Status-Status}' kturtle 2>/dev/null) == installed ]]; then
+        run apt-get remove -y --no-auto-remove kturtle
+    fi
+}

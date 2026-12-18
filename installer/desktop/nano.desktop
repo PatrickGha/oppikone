@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Nano
+Comment=Muokkaa tekstitiedostoja päätteessä
+Exec=nano
+Icon=accessories-text-editor
+Categories=Utility;TextEditor;
+Terminal=true

@@ -39,12 +39,25 @@ sudo ./install.sh --reset-progress oppilapsi1
 ```
 
 Update applies the current checkout and refreshes the packages in its manifests.
+From the maintenance account, use `git pull --ff-only` before updating to a new
+GitHub revision. The checkout needs read access to the private repository.
 Install and update preserve existing challenge progress. Reset makes a private
 SQLite backup and clears the named profile's learning progress. SQLite state
 and backups live in `/var/lib/oppikone`. Keep that directory, real household data,
 credentials and keys outside Git. Dry-run prints commands and uses the current
 host for read-only account and desktop checks. Run it on the target for a
 host-specific preview.
+
+## Desktop defaults
+
+After an install or update, sign out of LXQt and sign back in (or reboot).
+Each account gets the Leech theme, a visible **Valikko** launcher, and the
+BlueFeathers wallpaper the first time it enters LXQt with these defaults.
+Desktop shortcuts include Oppikone, Koodipolku, Tux Paint, FeatherPad, QTerminal,
+Nano, Aisleriot, Mines and Mahjongg. The defaults are also applied to new users.
+Later logins and installer reruns preserve personal desktop customization.
+To choose the DarkStreaks wallpaper, open desktop preferences and select
+`/usr/local/share/oppikone/wallpapers/DarkStreaks.png`.
 
 ## Learning application
 
@@ -57,6 +70,11 @@ regardless of activity in Oppikone.
 All four family accounts can practice adaptive letters, Finnish words and
 sentences, creative writing and introductory terminal exercises offline.
 Successful exercises earn achievements and extra in-app story prompts.
+
+Koodipolku introduces coding to younger children with visual arrow commands.
+Children build and run a sequence of instructions to guide a robot to a star
+in five progressively harder puzzles. It works offline and replaces KTurtle
+on new and updated installations.
 
 The target network policy is no internet access for children and normal
 internet access for parents and the maintenance administrator. The installer

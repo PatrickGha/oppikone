@@ -2,7 +2,6 @@ featherpad
 qterminal
 qterminal-l10n
 tuxpaint
-kturtle
 nano
 aisleriot
 gnome-mines
