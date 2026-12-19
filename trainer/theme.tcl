@@ -28,6 +28,10 @@ proc oppikoneTheme {theme} {
         ttk::style map TScrollbar -background [list active $active]
         ttk::style configure TRadiobutton -indicatorcolor $text -padding 5
         ttk::style map TRadiobutton -indicatorcolor [list selected $accent] -background [list active $active]
+        ttk::style configure TNotebook -background $bg -bordercolor $border -tabmargins {2 2 2 0}
+        ttk::style configure TNotebook.Tab -background $button -foreground $fg -padding {9 7}
+        ttk::style map TNotebook.Tab -background [list selected $bg active $active]
+        ttk::style configure TProgressbar -background $success -troughcolor $border -bordercolor $border
         ttk::style configure Muted.TLabel -foreground $muted
         ttk::style configure Success.TLabel -foreground $success
     }

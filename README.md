@@ -85,24 +85,43 @@ To choose the DarkStreaks wallpaper, open desktop preferences and select
 
 Open Kisakirjoittaja from the LXQt menu or desktop shortcut. It opens
 automatically for child profiles when enabled by a parent in settings.
-The app offers Finnish and American English word and sentence typing practice
-in one interactive text view. Correct characters turn green, errors appear in yellow, and
-Backspace restores the expected character. Reaching the final character
-records accuracy and five-character words per minute, then opens the next
-exercise automatically. Timing starts at the first keystroke.
-The scalable keyboard displays pressed keys, finger colors and a next-key hint
-after 3.5 seconds of inactivity. Select the basic Finnish or US QWERTY layout
-and corresponding practice language in settings. Match the operating
-system keyboard layout to the selected keyboard.
-The bottom-right settings cog provides word/sentence selection, a target speed,
-an inactivity reset
-interval (default 15 seconds, 0 disables it), capitalization and punctuation
-preferences, and light/dark appearance. Settings are saved per profile. A
-pause after typing starts clears the entry and presents the same text again.
-Kisakirjoittaja and Koodipaja use shared Keybr-inspired light and dark palettes,
-Open Sans for the interface, and Ubuntu Mono for typing and code. The installer
-installs the bundled fonts system-wide. See `installer/fonts/README.md` for
-font sources and licenses.
+The settings cog offers four practice modes:
+
+- **Ohjattu:** starts with six common letters and measures the time and accuracy
+  of individual keystrokes. New letters become available when the learner
+  achieves the target. Exercises use real words where possible and otherwise
+  language-specific letter combinations, with an emphasis on the weakest key.
+  The colored letter row shows progress. Hover over a letter for its speed and
+  accuracy. The method is inspired by the documented Keybr guided learning
+  algorithm (https://github.com/aradzie/keybr.com).
+- **Sanat:** random words from all Shakespeare books in the chosen language.
+- **Lauseet:** random sentences from the same collection, with source titles.
+- **Kirja:** choose a work and type its passages in original order. Each user's
+  place in each book is stored automatically. A completed book can be restarted
+  explicitly from settings.
+
+The shared offline curriculum database contains all 44 works of the English
+Project Gutenberg complete works edition, 36 Finnish plays translated by Paavo
+Cajander, and thirty of his sonnet translations. See `trainer/books/README.md`
+for the editions, source links and normalization. The compressed source archive
+is bundled in the repository and imported by the installer.
+
+Correct characters turn green, errors appear in yellow, and Backspace restores
+the expected character. Reaching the final character records accuracy and speed
+and opens the next exercise. Timing begins on the first keystroke. The scalable
+keyboard displays pressed keys, finger colors and a next-key hint after 3.5
+seconds by default. Choose standard Finnish or US QWERTY to match the operating
+system keyboard and select the corresponding exercise language.
+
+Settings include target speed, daily practice time, lesson length, word repeats,
+letter unlocking and order, natural words, capitalization and punctuation,
+inactivity reset (15 seconds by default), error assists, keyboard visibility,
+finger colors, key hints, font size, cursor, whitespace markers, sounds and
+light/dark appearance. Settings, per-key statistics and reading positions are
+stored per profile. Kisakirjoittaja and Koodipaja use shared Keybr-inspired
+palettes, Open Sans for the interface, and Ubuntu Mono for typing and code.
+The installer installs the bundled fonts system-wide. See
+`installer/fonts/README.md` for font sources and licenses.
 
 Koodipaja provides offline Finnish Python programming lessons from beginner
 to advanced topics, including spaced repetition.

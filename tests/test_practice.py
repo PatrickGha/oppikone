@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 import os
 from pathlib import Path
 import pwd
@@ -6,6 +7,8 @@ import random
 import socket
 import socketserver
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -13,6 +16,7 @@ import unittest
 import lessons
 import progress
 from service import Handler, Practice
+from learning import key_progress
 
 
 PROFILES = [("lapsi1", "child"), ("lapsi2", "child"),
@@ -20,12 +24,20 @@ PROFILES = [("lapsi1", "child"), ("lapsi2", "child"),
 
 
 class PracticeTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.corpus_dir = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.corpus_dir.cleanup)
+        cls.corpus_path = Path(cls.corpus_dir.name) / "curriculum.sqlite3"
+        builder = Path(__file__).resolve().parents[1] / "trainer/build_curriculum.py"
+        subprocess.run([sys.executable, str(builder), str(cls.corpus_path)], check=True)
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.path = Path(temporary.name) / "progress.sqlite3"
         self.now = 1000
-        self.practice = Practice(self.path, random.Random(12), lambda: self.now)
+        self.practice = Practice(self.path, random.Random(12), lambda: self.now, self.corpus_path)
         progress.initialize(self.path, PROFILES)
 
     def call(self, username, action, **values):
@@ -45,17 +57,17 @@ class PracticeTest(unittest.TestCase):
             self.assertNotIn("minutes", status)
         self.assertEqual(self.call("lapsi2", "status")["count"], 0)
         self.assertEqual(self.call("vanhempi2", "status")["count"], 0)
-        self.practice = Practice(self.path)
+        self.practice = Practice(self.path, corpus_path=self.corpus_path)
         self.assertEqual(self.call("lapsi1", "status")["count"], 1)
 
     def test_typing_settings_and_restart_timing(self):
         settings = self.call("lapsi1", "status")["typing"]
         self.assertEqual(settings["reset_seconds"], 15)
-        preferences = {"target_wpm": 25, "reset_seconds": 10,
+        preferences = {**settings, "target_wpm": 25, "reset_seconds": 10,
                        "punctuation": False, "capitals": False, "theme": "light", "mode": "sentences", "layout": "fi"}
         self.assertEqual(self.call("lapsi1", "typing-settings", **preferences), preferences)
         self.assertNotEqual(self.call("lapsi2", "status")["typing"], preferences)
-        self.practice = Practice(self.path, random.Random(12), lambda: self.now)
+        self.practice = Practice(self.path, random.Random(12), lambda: self.now, self.corpus_path)
         self.assertEqual(self.call("lapsi1", "status")["typing"], preferences)
         lesson = self.call("lapsi1", "begin", mode="sentences")
         self.assertEqual(lesson["prompt"], lesson["prompt"].lower())
@@ -97,7 +109,7 @@ class PracticeTest(unittest.TestCase):
         progress.initialize(self.path, PROFILES)
         self.assertEqual(self.call("lapsi1", "status")["typing"], preferences)
 
-    def test_only_word_and_sentence_practice_is_available(self):
+    def test_obsolete_practice_modes_are_unavailable(self):
         for mode in ("letters", "terminal", "creative", "bonus"):
             with self.assertRaises(ValueError):
                 self.call("lapsi1", "begin", mode=mode)
@@ -106,6 +118,109 @@ class PracticeTest(unittest.TestCase):
             self.assertTrue(self.call("lapsi1", "answer", text=lesson["prompt"])["passed"])
         self.assertIn("Näppäintaituri", self.call("lapsi1", "status")["achievements"])
         self.assertEqual(self.call("lapsi2", "status")["count"], 0)
+
+    def test_version_six_preferences_and_progress_are_migrated(self):
+        previous = self.call("lapsi1", "typing-settings", mode="sentences", target_wpm=35, layout="us")
+        with progress.database(self.path, "rw") as db:
+            db.execute("ALTER TABLE typing_preferences RENAME TO new_preferences")
+            db.execute("""CREATE TABLE typing_preferences(username TEXT PRIMARY KEY REFERENCES profiles(username),
+                target_wpm INTEGER NOT NULL, reset_seconds INTEGER NOT NULL, punctuation INTEGER NOT NULL,
+                capitals INTEGER NOT NULL, theme TEXT NOT NULL, mode TEXT CHECK(mode IN ('words','sentences')), layout TEXT)""")
+            db.execute("INSERT INTO typing_preferences SELECT username,target_wpm,reset_seconds,punctuation,capitals,theme,mode,layout FROM new_preferences")
+            db.execute("DROP TABLE new_preferences")
+            db.execute("ALTER TABLE attempts DROP COLUMN duration_seconds")
+            db.execute("ALTER TABLE attempts DROP COLUMN completed_on")
+            db.execute("DROP TABLE typing_key_stats")
+            db.execute("DROP TABLE typing_book_progress")
+            db.execute("PRAGMA user_version=6")
+        progress.initialize(self.path, PROFILES)
+        self.assertEqual(self.call("lapsi1", "status")["typing"], previous)
+        self.call("lapsi1", "typing-settings", mode="guided")
+        self.assertEqual(self.call("lapsi1", "status")["typing"]["mode"], "guided")
+
+    def test_book_corpus_and_independent_reading_positions(self):
+        for layout, count in (("fi", 37), ("us", 44)):
+            books = self.call("lapsi1", "books", layout=layout)["books"]
+            self.assertEqual(len(books), count)
+            self.assertTrue(all(book["count"] > 0 and book["source"].startswith("https://") for book in books))
+        books = self.call("lapsi1", "books", layout="fi")["books"]
+        book = next(book for book in books if book["title"] == "Hamlet")
+        self.call("lapsi1", "typing-settings", mode="book", book_fi=book["id"])
+        first = self.call("lapsi1", "begin", mode="book")
+        self.assertEqual(first["book"]["position"], 0)
+        with progress.database(self.corpus_path, "ro") as db:
+            first_text, second_text = [row[0] for row in db.execute("SELECT text FROM typing_passages WHERE book_id=? ORDER BY position LIMIT 2", (book["id"],))]
+        self.assertEqual(first["prompt"], first_text)
+        with self.assertRaises(ValueError):
+            self.call("lapsi1", "answer", text=first_text[:1])
+        renewed = self.call("lapsi1", "begin", mode="book")
+        with self.assertRaises(ValueError):
+            self.call("lapsi1", "answer", text=first_text, lesson_id=first["lesson_id"])
+        self.call("lapsi1", "answer", text=first_text, lesson_id=renewed["lesson_id"])
+        self.practice = Practice(self.path, corpus_path=self.corpus_path)
+        second = self.call("lapsi1", "begin", mode="book")
+        self.assertEqual((second["prompt"], second["book"]["position"]), (second_text, 1))
+        self.call("lapsi2", "typing-settings", mode="book", book_fi=book["id"])
+        self.assertEqual(self.call("lapsi2", "begin", mode="book")["prompt"], first_text)
+        self.call("lapsi1", "restart-book", book_id=book["id"])
+        self.assertEqual(self.call("lapsi1", "begin", mode="book")["prompt"], first_text)
+        with progress.database(self.path, "rw") as db:
+            db.execute("INSERT INTO typing_book_progress VALUES (?,?,?)", ("lapsi1", book["id"], book["count"] - 1))
+        last = self.call("lapsi1", "begin", mode="book")
+        self.call("lapsi1", "answer", text=last["prompt"])
+        self.assertTrue(self.call("lapsi1", "begin", mode="book")["finished"])
+
+    def test_random_words_and_sentences_come_from_books(self):
+        for layout in ("fi", "us"):
+            self.call("lapsi1", "typing-settings", layout=layout, capital_percent=0, punctuation_percent=0)
+            words = self.call("lapsi1", "begin", mode="words")["prompt"].split()
+            sentence = self.call("lapsi1", "begin", mode="sentences")
+            with progress.database(self.corpus_path, "ro") as db:
+                for word in words:
+                    self.assertIsNotNone(db.execute("SELECT 1 FROM typing_words WHERE language=? AND word=?", (layout, word)).fetchone())
+                self.assertIsNotNone(db.execute("SELECT 1 FROM typing_passages WHERE book_id=? AND text=?", (sentence["source"]["id"], sentence["prompt"])).fetchone())
+
+    def test_guided_progress_unlocks_letters_and_tracks_errors(self):
+        first = self.call("lapsi1", "begin", mode="guided")
+        included = {key["letter"] for key in first["learning"]["keys"] if key["included"]}
+        self.assertEqual(len(included), 6)
+        self.assertTrue(set(first["prompt"].replace(" ", "")) <= included)
+        for _ in range(35):
+            lesson = self.call("lapsi1", "begin", mode="guided")
+            prompt = lesson["prompt"]
+            self.now += len(prompt) * .1
+            self.call("lapsi1", "answer", text=prompt, samples=[[i, 100, True] for i in range(len(prompt))])
+            if sum(key["included"] for key in self.call("lapsi1", "status")["learning"]["keys"]) > 6:
+                break
+        state = self.call("lapsi1", "status")
+        self.assertGreater(sum(key["included"] for key in state["learning"]["keys"]), 6)
+        self.assertGreater(state["daily_seconds"], 0)
+        self.assertEqual(sum(key["included"] for key in self.call("lapsi2", "status")["learning"]["keys"]), 6)
+        # Correcting an error with Backspace still counts that physical error.
+        prompt = self.call("lapsi1", "begin", mode="guided")["prompt"]
+        self.now += 10
+        result = self.call("lapsi1", "answer", text=prompt, samples=[[0, 100, False]] + [[i, 100, True] for i in range(len(prompt))])
+        self.assertLess(result["accuracy"], 100)
+        self.call("lapsi1", "typing-settings", layout="us")
+        self.assertEqual(sum(key["samples"] for key in self.call("lapsi1", "status")["learning"]["keys"]), 0)
+
+    def test_recover_keys_and_target_speed_change(self):
+        alphabet = self.practice.corpus.alphabet("fi")
+        preferences = self.call("lapsi1", "status")["typing"]
+        with progress.database(self.path, "rw") as db:
+            db.executemany("INSERT INTO typing_key_stats VALUES (?,?,?,?,?,?,?)",
+                           (("lapsi1", "fi", letter, 10, 400, 1, 400) for letter in alphabet[:6]))
+            db.execute("UPDATE typing_key_stats SET mean_ms=1000 WHERE username=? AND letter=?", ("lapsi1", alphabet[0]))
+            relaxed = key_progress(db, "lapsi1", "fi", alphabet, {**preferences, "recover_keys": False})
+            strict = key_progress(db, "lapsi1", "fi", alphabet, {**preferences, "recover_keys": True})
+            faster = key_progress(db, "lapsi1", "fi", alphabet, {**preferences, "target_wpm": 40})
+            home = key_progress(db, "lapsi2", "fi", alphabet, {**preferences, "home_row": True})
+        self.assertEqual(relaxed["focus"], alphabet[6])
+        self.assertEqual(strict["focus"], alphabet[0])
+        self.assertEqual(sum(key["included"] for key in relaxed["keys"]), 7)
+        self.assertEqual(sum(key["included"] for key in strict["keys"]), 6)
+        self.assertEqual(sum(key["included"] for key in faster["keys"]), 6)
+        self.assertTrue(all(key["letter"] in "asdfghjklöä" for key in home["keys"] if key["included"]))
 
     def test_v2_upgrade_preserves_learning_and_drops_network_reward(self):
         self.call("vanhempi1", "settings", enabled=False)
@@ -120,7 +235,7 @@ class PracticeTest(unittest.TestCase):
         progress.initialize(self.path, PROFILES)
         progress.initialize(self.path, PROFILES)
         with progress.database(self.path, "ro") as db:
-            self.assertEqual(db.execute("SELECT * FROM attempts").fetchall(), prior)
+            self.assertEqual(db.execute("SELECT id, username, mode, passed, accuracy, wpm FROM attempts").fetchall(), prior)
             self.assertEqual(db.execute("SELECT * FROM letters").fetchall(), letters)
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], progress.SCHEMA_VERSION)
         self.assertFalse(self.call("lapsi1", "status")["autostart"])
@@ -180,7 +295,7 @@ class LessonsTest(unittest.TestCase):
     def test_schema_upgrade_preserves_legacy_progress(self):
         with tempfile.TemporaryDirectory() as state:
             path = Path(state) / "progress.sqlite3"
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.executescript("""
                     CREATE TABLE profiles (username TEXT PRIMARY KEY, role TEXT NOT NULL);
                     CREATE TABLE completions (username TEXT, challenge TEXT);

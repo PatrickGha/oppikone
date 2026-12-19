@@ -1,10 +1,13 @@
 """Build the offline curriculum from small, reusable exercise series."""
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
 import sqlite3
 from string import Template
 import sys
+
+from build_books import import_books
 
 BASE_URL = "https://ohjelmointi-26.mooc.fi"
 CREDITS = (
@@ -76,10 +79,11 @@ class Curriculum:
                      expected_files={k: render(v) for k, v in (expected_files or {}).items()})
 
     def write(self, destination):
-        with sqlite3.connect(destination) as db:
+        with closing(sqlite3.connect(destination)) as db, db:
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript(Path(__file__).with_name("curriculum.sql").read_text())
             db.execute("INSERT INTO attribution VALUES (?)", (CREDITS,))
+            import_books(db)
             db.executemany("INSERT INTO sections VALUES (?,?,?,?,?,?)", self.sections)
             for e in self.exercises:
                 db.execute("INSERT INTO exercises VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",

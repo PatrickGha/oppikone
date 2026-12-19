@@ -35,7 +35,7 @@ install_progress() {
     done
     run install -m 0644 "$repo/src/oppikone/progress.py" "$installed_program"
     run runuser -u oppikone-service -- python3 "$installed_program" "$installed_state" init "${profiles[@]}"
-    run install -m 0644 "$repo"/src/oppikone/{lessons,service,app,typing_keyboard}.py /usr/local/lib/oppikone
+    run install -m 0644 "$repo"/src/oppikone/{lessons,service,app,typing_keyboard,typing_corpus,typing_settings,typing_dialog,learning}.py /usr/local/lib/oppikone
 
     run install -d -m 0755 /usr/local/share/applications /etc/xdg/autostart
     run install -m 0644 "$repo/installer/desktop/kisakirjoittaja.desktop" /usr/local/share/applications/

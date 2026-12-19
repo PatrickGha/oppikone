@@ -10,6 +10,10 @@ app="$work/app/koodipaja"
 [[ $("$app" lessons | wc -l) == 926 ]]
 [[ $("$app" lessons | sed -n '1p') == 101001 ]]
 [[ $(sqlite3 "$work/app/curriculum.sqlite3" 'SELECT count(*) FROM sections') == 64 ]]
+[[ $(sqlite3 "$work/app/curriculum.sqlite3" "SELECT count(*) FROM typing_books WHERE language='fi'") == 37 ]]
+[[ $(sqlite3 "$work/app/curriculum.sqlite3" "SELECT count(*) FROM typing_books WHERE language='us'") == 44 ]]
+[[ $(sqlite3 "$work/app/curriculum.sqlite3" 'SELECT count(*) FROM typing_passages') -gt 150000 ]]
+book_before=$(sqlite3 "$work/app/curriculum.sqlite3" 'SELECT text FROM typing_passages WHERE book_id=15643 AND position=0')
 [[ $(echo 'print("Hei!")' | "$app" check 101001) == $'pass\n\nHei!' ]]
 [[ $(printf 'sana = input()\nprint(sana)\n' | "$app" check 102001) == $'pass\n\nAada' ]]
 [[ $(printf 'with open("tieto.txt", encoding="utf-8") as tiedosto:\n    print(tiedosto.read().strip())\n' | "$app" check 601001) == $'pass\n\nHei' ]]
@@ -69,6 +73,7 @@ settings_before=$("$app" settings)
 ./build.sh "$work/app"
 [[ $("$app" lessons | wc -l) == 926 ]]
 [[ $("$app" reviews) == "$reviews_before" ]]
+[[ $(sqlite3 "$work/app/curriculum.sqlite3" 'SELECT text FROM typing_passages WHERE book_id=15643 AND position=0') == "$book_before" ]]
 [[ $("$app" settings) == "$settings_before" ]]
 [[ $("$app" completed | sort) == $'5\n6\n7' ]]
 echo "Trainer smoke and update tests passed."

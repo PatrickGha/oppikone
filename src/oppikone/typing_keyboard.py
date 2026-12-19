@@ -125,8 +125,9 @@ class TypingKeyboard(tk.Canvas):
         self.set_palette(colors, theme)
         self.bind("<Configure>", lambda event: self.redraw())
 
-    def set_palette(self, colors, theme):
+    def set_palette(self, colors, theme, finger_colors=True):
         self.colors = colors
+        self.show_finger_colors = finger_colors
         self.finger_colors = dict(zip((finger for finger, _ in FINGERS), FINGER_COLORS[theme]))
         self.key_foreground = "#ffffff" if theme == "dark" else "#282640"
         self.pressed_fill = "#354f68" if theme == "dark" else "#b5d5ef"
@@ -143,7 +144,7 @@ class TypingKeyboard(tk.Canvas):
 
     def key_style(self, key):
         finger = f"{key.hand}-index" if key.finger == "index" else key.finger
-        fill = self.finger_colors[finger]
+        fill = self.finger_colors[finger] if self.show_finger_colors else self.colors["button"]
         if key.id in self.pressed:
             return {"fill": self.pressed_fill, "outline": self.colors["fg"], "width": 3}
         if key.id in self.hinted:
@@ -226,6 +227,8 @@ class TypingKeyboard(tk.Canvas):
                     self.create_text(right - gap - 3, y + unit - gap - 2, anchor="se",
                                      text=key.altgr, fill=self.key_foreground, font=small_font)
                 x = right
+        if not self.show_finger_colors:
+            return
         # A compact legend makes the colors meaningful for both hands.
         legend_y = top + unit * 5.37
         legend_width = min(width - 10, max_row * unit)

@@ -1,60 +1,48 @@
 """Local practice service. The kernel supplies the identity for every request."""
 
 import json
+from dataclasses import dataclass, field
+from datetime import date
+import math
 from pathlib import Path
 import pwd
 import random
+import secrets
 import socket
 import socketserver
+import sqlite3
 import struct
 import sys
 import time
 
 import lessons
 import progress
+from learning import key_progress, update_keys, guided_lesson, format_words
+from typing_corpus import Corpus
+from typing_settings import WRITING_MODES, typing_preferences, save_typing_preferences
 
 SOCKET_PATH = "/run/oppikone/practice.sock"
-MAX_REQUEST = 16384
-WRITING_MODES = ("words", "sentences")
-DEFAULT_TYPING = {"target_wpm": 20, "reset_seconds": 15, "punctuation": True,
-                  "capitals": True, "theme": "dark", "mode": "words", "layout": "fi"}
+MAX_REQUEST = 256 * 1024
+CURRICULUM_PATH = Path(__file__).resolve().parent / "trainer/curriculum.sqlite3"
 
 
-def typing_preferences(db, username):
-    row = db.execute("SELECT target_wpm, reset_seconds, punctuation, capitals, theme, mode, layout FROM typing_preferences WHERE username=?", (username,)).fetchone()
-    if row is None:
-        return DEFAULT_TYPING.copy()
-    return dict(zip(DEFAULT_TYPING, (row[0], row[1], bool(row[2]), bool(row[3]), row[4], row[5], row[6])))
-
-
-def save_typing_preferences(db, username, message):
-    target = message.get("target_wpm")
-    reset = message.get("reset_seconds")
-    punctuation = message.get("punctuation")
-    capitals = message.get("capitals")
-    theme = message.get("theme")
-    previous = typing_preferences(db, username)
-    mode = message.get("mode", previous["mode"])
-    layout = message.get("layout", previous["layout"])
-    if (type(target) is not int or not 1 <= target <= 300 or
-            type(reset) is not int or not 0 <= reset <= 600 or
-            type(punctuation) is not bool or type(capitals) is not bool or
-            theme not in ("dark", "light") or mode not in WRITING_MODES or layout not in ("fi", "us")):
-        raise ValueError("Virheelliset kirjoitusasetukset.")
-    db.execute("""INSERT INTO typing_preferences(username, target_wpm, reset_seconds, punctuation, capitals, theme, mode, layout)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(username) DO UPDATE SET target_wpm=excluded.target_wpm,
-        reset_seconds=excluded.reset_seconds, punctuation=excluded.punctuation,
-        capitals=excluded.capitals, theme=excluded.theme, mode=excluded.mode, layout=excluded.layout""",
-        (username, target, reset, punctuation, capitals, theme, mode, layout))
-    return typing_preferences(db, username)
+@dataclass
+class PendingLesson:
+    mode: str
+    target: str
+    layout: str
+    start: float
+    book_id: int = 0
+    position: int = 0
+    token: str = field(default_factory=lambda: secrets.token_hex(12))
 
 
 class Practice:
-    def __init__(self, path, rng=None, clock=time.monotonic):
+    def __init__(self, path, rng=None, clock=time.monotonic, corpus_path=CURRICULUM_PATH):
         self.path = Path(path)
         self.rng = rng or random.Random()
         self.clock = clock
+        self.corpus = Corpus(corpus_path)
         self.pending = {}
         self.previous_prompts = {}
 
@@ -74,20 +62,24 @@ class Practice:
                     ).fetchone()[0]
                 count, passed = db.execute("""
                     SELECT COUNT(*), COALESCE(SUM(passed), 0) FROM attempts
-                    WHERE username=? AND mode IN ('words', 'sentences')
+                    WHERE username=? AND mode IN ('guided', 'words', 'sentences', 'book')
                 """, (username,)).fetchone()
                 latest = db.execute("""
                     SELECT accuracy, wpm FROM attempts WHERE username=?
-                    AND mode IN ('words', 'sentences') ORDER BY id DESC LIMIT 1
+                    AND mode IN ('guided', 'words', 'sentences', 'book') ORDER BY id DESC LIMIT 1
                 """, (username,)).fetchone()
                 achievements = []
                 if passed:
                     achievements.append("Ensimmäinen askel")
                 if passed >= 5:
                     achievements.append("Näppäintaituri")
+                preferences = typing_preferences(db, username)
+                seconds = db.execute("""SELECT COALESCE(SUM(duration_seconds),0) FROM attempts
+                    WHERE username=? AND completed_on=?""", (username, date.today().isoformat())).fetchone()[0]
                 return {"role": role, "autostart": bool(autostart), "count": count,
                         "passed": passed, "achievements": achievements, "latest": latest,
-                        "typing": typing_preferences(db, username)}
+                        "daily_seconds": seconds, "typing": preferences,
+                        "learning": self.learning(db, username, preferences)}
             if action == "settings":
                 if role != "parent" or type(message.get("enabled")) is not bool:
                     raise ValueError("Vain vanhempi voi muuttaa käynnistysasetusta.")
@@ -95,18 +87,36 @@ class Practice:
                            (message["enabled"],))
                 return {}
             if action == "typing-settings":
-                return save_typing_preferences(db, username, message)
+                return save_typing_preferences(db, username, message, self.corpus)
+            if action == "books":
+                layout = message.get("layout")
+                if layout not in ("fi", "us"):
+                    raise ValueError("Tuntematon harjoituskieli.")
+                books = self.corpus.books(layout)
+                positions = dict(db.execute("SELECT book_id,position FROM typing_book_progress WHERE username=?", (username,)))
+                return {"books": [{**book, "position": positions.get(book["id"], 0)} for book in books]}
+            if action == "restart-book":
+                book_id = message.get("book_id")
+                if type(book_id) is not int or not any(self.corpus.book(layout, book_id) for layout in ("fi", "us")):
+                    raise ValueError("Tuntematon kirja.")
+                db.execute("DELETE FROM typing_book_progress WHERE username=? AND book_id=?", (username, book_id))
+                self.pending.pop(username, None)
+                return {}
             if action == "start-typing":
                 pending = self.pending.get(username)
                 if pending is None:
                     raise ValueError("Valitse ensin kirjoitusharjoitus.")
-                self.pending[username] = (*pending[:-1], self.clock())
+                pending.start = self.clock()
                 return {}
             if action == "begin":
                 return self.begin(db, username, message.get("mode"))
             if action == "answer":
-                return self.answer(db, username, message.get("text"))
+                return self.answer(db, username, message.get("text"), message.get("samples"), message.get("lesson_id"))
             raise ValueError("Tuntematon toiminto.")
+
+    def learning(self, db, username, preferences):
+        layout = preferences["layout"]
+        return key_progress(db, username, layout, self.corpus.alphabet(layout), preferences)
 
     def begin(self, db, username, mode):
         if mode not in WRITING_MODES:
@@ -114,36 +124,80 @@ class Practice:
         preferences = typing_preferences(db, username)
         layout = preferences["layout"]
         previous = self.previous_prompts.get((username, mode, layout))
-        if mode == "words":
-            words = self.rng.sample(lessons.WORDS if layout == "fi" else lessons.ENGLISH_WORDS, k=5)
-            target = " ".join(words)
-            if target == previous:
-                target = " ".join(words[1:] + words[:1])
+        book_id, position = 0, 0
+        details = {}
+        if mode == "guided":
+            state = self.learning(db, username, preferences)
+            target = guided_lesson(self.corpus, layout, state, preferences, self.rng)
+            details["learning"] = state
+        elif mode == "words":
+            words = self.corpus.random_words(layout, preferences["lesson_words"], self.rng)
+            target = format_words(words, preferences, self.rng)
+        elif mode == "sentences":
+            for _ in range(3):
+                text, book = self.corpus.random_sentence(layout, self.rng)
+                target = lessons.format_typing_prompt(text, preferences["punctuation"], preferences["capitals"])
+                if target != previous:
+                    break
+            details["source"] = book
         else:
-            targets = [lessons.format_typing_prompt(text, preferences["punctuation"], preferences["capitals"])
-                       for text in (lessons.SENTENCES if layout == "fi" else lessons.ENGLISH_SENTENCES)]
-            target = self.rng.choice([text for text in targets if text != previous] or targets)
+            books = self.corpus.books(layout)
+            book = next((book for book in books if book["id"] == preferences[f"book_{layout}"]), books[0])
+            book_id = book["id"]
+            row = db.execute("SELECT position FROM typing_book_progress WHERE username=? AND book_id=?", (username, book_id)).fetchone()
+            position = row[0] if row else 0
+            details["book"] = {**book, "position": position}
+            if position >= book["count"]:
+                self.pending.pop(username, None)
+                return {"prompt": "", "finished": True, **details}
+            text = self.corpus.passage(book_id, position)
+            target = lessons.format_typing_prompt(text, preferences["punctuation"], preferences["capitals"])
         self.previous_prompts[username, mode, layout] = target
-        self.pending[username] = (mode, target, self.clock())
-        return {"prompt": target}
+        pending = PendingLesson(mode, target, layout, self.clock(), book_id, position)
+        self.pending[username] = pending
+        return {"prompt": target, "lesson_id": pending.token, **details}
 
-    def answer(self, db, username, text):
-        if not isinstance(text, str) or not text or len(text) > 4000:
-            raise ValueError("Kirjoita vastaus (1–4000 merkkiä).")
-        if username not in self.pending:
-            raise ValueError("Valitse ensin harjoitus.")
-        mode, target, start = self.pending[username]
-        stats, accuracy, wpm = lessons.typing_result(target, text, self.clock() - start)
+    def pending_lesson(self, username, token):
+        pending = self.pending.get(username)
+        if pending is None or (token is not None and token != pending.token):
+            raise ValueError("Harjoitus on vaihtunut. Avaa harjoitus uudelleen.")
+        return pending
+
+    def answer(self, db, username, text, samples=None, token=None):
+        pending = self.pending_lesson(username, token)
+        if not isinstance(text, str) or not text or len(text) != len(pending.target) or len(text) > 4000:
+            raise ValueError("Kirjoita harjoitus loppuun.")
+        elapsed = max(0, self.clock() - pending.start)
+        stats, accuracy, wpm = lessons.typing_result(pending.target, text, elapsed)
+        if samples is None:
+            interval = max(20, elapsed * 1000 / len(text))
+            samples = [(position, interval, expected == typed)
+                       for position, (expected, typed) in enumerate(zip(pending.target, text))]
+        else:
+            if not isinstance(samples, list) or not 1 <= len(samples) <= 8000:
+                raise ValueError("Virheelliset näppäintiedot.")
+            for sample in samples:
+                if not isinstance(sample, (tuple, list)) or len(sample) != 3:
+                    raise ValueError("Virheelliset näppäintiedot.")
+                position, milliseconds, hit = sample
+                if (type(position) is not int or not 0 <= position < len(text) or type(hit) is not bool or
+                        (milliseconds is not None and (type(milliseconds) not in (float, int)
+                         or not math.isfinite(milliseconds) or not 0 <= milliseconds <= 600000))):
+                    raise ValueError("Virheelliset näppäintiedot.")
+            accuracy = min(accuracy, round(100 * sum(hit for _, _, hit in samples) / len(samples)))
         passed = accuracy >= 85
+        update_keys(db, username, pending.layout, pending.target, samples)
         db.executemany("""
             INSERT INTO letters VALUES (?, ?, ?, ?)
             ON CONFLICT(username, letter) DO UPDATE
             SET total = total + excluded.total, hits = hits + excluded.hits
         """, [(username, char, count, hits) for char, (count, hits) in stats.items()])
-        db.execute("""
-            INSERT INTO attempts(username, mode, passed, accuracy, wpm)
-            VALUES (?, ?, ?, ?, ?)
-        """, (username, mode, passed, accuracy, wpm))
+        db.execute("""INSERT INTO attempts(username,mode,passed,accuracy,wpm,duration_seconds,completed_on)
+            VALUES (?,?,?,?,?,?,?)""", (username, pending.mode, passed, accuracy, wpm, round(elapsed), date.today().isoformat()))
+        if pending.book_id:
+            db.execute("""INSERT INTO typing_book_progress(username,book_id,position) VALUES (?,?,?)
+                ON CONFLICT(username,book_id) DO UPDATE SET position=excluded.position""",
+                (username, pending.book_id, pending.position + 1))
         self.pending.pop(username)
         return {"passed": passed, "accuracy": accuracy, "wpm": wpm}
 
@@ -165,6 +219,8 @@ class Handler(socketserver.StreamRequestHandler):
         except (ValueError, KeyError) as error:
             result = {"error": str(error) if type(error) is ValueError
                       else "Virheellinen pyyntö."}
+        except sqlite3.Error:
+            result = {"error": "Harjoitustietokantaa ei voitu lukea. Tarkista Oppikoneen asennus."}
         except (TimeoutError, ConnectionResetError):
             return
         try:

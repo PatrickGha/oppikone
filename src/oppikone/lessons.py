@@ -3,30 +3,6 @@
 from collections import Counter
 import unicodedata
 
-WORDS = (
-    "sana", "tasa", "asua", "ilta", "sata", "saari", "talo", "lumi", "omena",
-    "kissa", "koira", "vene", "koulu", "kirja", "ranta", "metsä", "yö", "pöytä",
-    "kukka", "juna", "kynä", "päivä", "puuro", "järvi", "avain", "vettä",
-)
-SENTENCES = (
-    "Kissa nukkuu ikkunan vieressä.",
-    "Aamulla järven yllä leijui sumua.",
-    "Otin kynän ja kirjoitin kirjeen.",
-    "Pieni vene keinui hiljaa rannassa.",
-)
-ENGLISH_WORDS = (
-    "word", "time", "home", "lake", "tree", "sun", "moon", "cat", "dog",
-    "boat", "school", "book", "rain", "forest", "night", "table", "paper",
-    "flower", "train", "pencil", "day", "water", "key", "apple", "star",
-)
-ENGLISH_SENTENCES = (
-    "The cat sleeps by the window.",
-    "Mist rose over the lake in the morning.",
-    "I took a pencil and wrote a letter.",
-    "A small boat floated near the shore.",
-)
-
-
 def format_typing_prompt(text, punctuation, capitals):
     if not punctuation:
         text = "".join(char for char in text if not unicodedata.category(char).startswith("P"))

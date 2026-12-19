@@ -7,7 +7,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 def connect(path, mode):
@@ -41,7 +41,7 @@ def initialize(path, profiles):
                     PRIMARY KEY (username, challenge)
                 )
             """)
-        elif version not in (1, 2, 3, 4, 5, SCHEMA_VERSION):
+        elif version not in (1, 2, 3, 4, 5, 6, SCHEMA_VERSION):
             raise ValueError(f"Edistymistietokannan versiota ei tueta: {version}")
 
         if 0 < version < SCHEMA_VERSION:
@@ -90,6 +90,33 @@ def initialize(path, profiles):
             columns = {row[1] for row in db.execute("PRAGMA table_info(typing_preferences)")}
             if "layout" not in columns:
                 db.execute("ALTER TABLE typing_preferences ADD COLUMN layout TEXT NOT NULL DEFAULT 'fi' CHECK (layout IN ('fi', 'us'))")
+        if version < 7:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(typing_preferences)")}
+            if "extra" not in columns:
+                db.execute("ALTER TABLE typing_preferences RENAME TO old_typing_preferences")
+                db.execute("""CREATE TABLE typing_preferences (
+                    username TEXT PRIMARY KEY REFERENCES profiles(username),
+                    target_wpm INTEGER NOT NULL, reset_seconds INTEGER NOT NULL,
+                    punctuation INTEGER NOT NULL, capitals INTEGER NOT NULL, theme TEXT NOT NULL,
+                    mode TEXT NOT NULL CHECK(mode IN ('guided','words','sentences','book')),
+                    layout TEXT NOT NULL CHECK(layout IN ('fi','us')), extra TEXT NOT NULL DEFAULT '{}'
+                )""")
+                db.execute("""INSERT INTO typing_preferences(username,target_wpm,reset_seconds,punctuation,capitals,theme,mode,layout)
+                    SELECT username,target_wpm,reset_seconds,punctuation,capitals,theme,mode,layout FROM old_typing_preferences""")
+                db.execute("DROP TABLE old_typing_preferences")
+            attempt_columns = {row[1] for row in db.execute("PRAGMA table_info(attempts)")}
+            if "duration_seconds" not in attempt_columns:
+                db.execute("ALTER TABLE attempts ADD COLUMN duration_seconds INTEGER NOT NULL DEFAULT 0")
+                db.execute("ALTER TABLE attempts ADD COLUMN completed_on TEXT")
+            db.execute("""CREATE TABLE IF NOT EXISTS typing_key_stats (
+                username TEXT NOT NULL REFERENCES profiles(username), layout TEXT NOT NULL,
+                letter TEXT NOT NULL, samples INTEGER NOT NULL, mean_ms REAL NOT NULL,
+                accuracy REAL NOT NULL, best_ms REAL, PRIMARY KEY(username,layout,letter)
+            ) WITHOUT ROWID""")
+            db.execute("""CREATE TABLE IF NOT EXISTS typing_book_progress (
+                username TEXT NOT NULL REFERENCES profiles(username), book_id INTEGER NOT NULL,
+                position INTEGER NOT NULL CHECK(position >= 0), PRIMARY KEY(username,book_id)
+            ) WITHOUT ROWID""")
         if version < SCHEMA_VERSION:
             db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
@@ -138,7 +165,7 @@ def reset(path, username):
         ).fetchone() is None:
             raise ValueError(f"Tuntematon Oppikone-profiili: {username}")
         backup_path = backup_database(path, "progress-before-reset-")
-        for table in ("completions", "attempts", "letters"):
+        for table in ("completions", "attempts", "letters", "typing_key_stats", "typing_book_progress"):
             db.execute(f"DELETE FROM {table} WHERE username = ?", (username,))
     print(f"Käyttäjän {username} edistyminen on nollattu. Varmuuskopio: {backup_path}")
 
