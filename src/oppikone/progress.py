@@ -7,7 +7,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 def connect(path, mode):
@@ -41,7 +41,7 @@ def initialize(path, profiles):
                     PRIMARY KEY (username, challenge)
                 )
             """)
-        elif version not in (1, 2, 3, SCHEMA_VERSION):
+        elif version not in (1, 2, 3, 4, SCHEMA_VERSION):
             raise ValueError(f"Edistymistietokannan versiota ei tueta: {version}")
 
         if 0 < version < SCHEMA_VERSION:
@@ -80,9 +80,12 @@ def initialize(path, profiles):
                     reset_seconds INTEGER NOT NULL,
                     punctuation INTEGER NOT NULL,
                     capitals INTEGER NOT NULL,
-                    theme TEXT NOT NULL
+                    theme TEXT NOT NULL,
+                    mode TEXT NOT NULL DEFAULT 'words' CHECK (mode IN ('words', 'sentences'))
                 )
             """)
+        elif version == 4:
+            db.execute("ALTER TABLE typing_preferences ADD COLUMN mode TEXT NOT NULL DEFAULT 'words' CHECK (mode IN ('words', 'sentences'))")
         if version < SCHEMA_VERSION:
             db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 

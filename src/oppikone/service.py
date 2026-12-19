@@ -17,14 +17,14 @@ SOCKET_PATH = "/run/oppikone/practice.sock"
 MAX_REQUEST = 16384
 WRITING_MODES = ("words", "sentences")
 DEFAULT_TYPING = {"target_wpm": 20, "reset_seconds": 15, "punctuation": True,
-                  "capitals": True, "theme": "dark"}
+                  "capitals": True, "theme": "dark", "mode": "words"}
 
 
 def typing_preferences(db, username):
-    row = db.execute("SELECT target_wpm, reset_seconds, punctuation, capitals, theme FROM typing_preferences WHERE username=?", (username,)).fetchone()
+    row = db.execute("SELECT target_wpm, reset_seconds, punctuation, capitals, theme, mode FROM typing_preferences WHERE username=?", (username,)).fetchone()
     if row is None:
         return DEFAULT_TYPING.copy()
-    return dict(zip(DEFAULT_TYPING, (row[0], row[1], bool(row[2]), bool(row[3]), row[4])))
+    return dict(zip(DEFAULT_TYPING, (row[0], row[1], bool(row[2]), bool(row[3]), row[4], row[5])))
 
 
 def save_typing_preferences(db, username, message):
@@ -33,16 +33,18 @@ def save_typing_preferences(db, username, message):
     punctuation = message.get("punctuation")
     capitals = message.get("capitals")
     theme = message.get("theme")
+    mode = message.get("mode", typing_preferences(db, username)["mode"])
     if (type(target) is not int or not 1 <= target <= 300 or
             type(reset) is not int or not 0 <= reset <= 600 or
             type(punctuation) is not bool or type(capitals) is not bool or
-            theme not in ("dark", "light")):
+            theme not in ("dark", "light") or mode not in WRITING_MODES):
         raise ValueError("Virheelliset kirjoitusasetukset.")
-    db.execute("""INSERT INTO typing_preferences VALUES (?, ?, ?, ?, ?, ?)
+    db.execute("""INSERT INTO typing_preferences(username, target_wpm, reset_seconds, punctuation, capitals, theme, mode)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(username) DO UPDATE SET target_wpm=excluded.target_wpm,
         reset_seconds=excluded.reset_seconds, punctuation=excluded.punctuation,
-        capitals=excluded.capitals, theme=excluded.theme""",
-        (username, target, reset, punctuation, capitals, theme))
+        capitals=excluded.capitals, theme=excluded.theme, mode=excluded.mode""",
+        (username, target, reset, punctuation, capitals, theme, mode))
     return typing_preferences(db, username)
 
 

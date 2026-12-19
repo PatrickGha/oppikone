@@ -92,7 +92,8 @@ records accuracy and five-character words per minute, then opens the next
 exercise automatically. Timing starts at the first keystroke.
 A scalable Finnish keyboard displays pressed keys, finger colors and a
 next-key hint after 3.5 seconds of inactivity.
-The bottom-right settings cog provides a target speed, an inactivity reset
+The bottom-right settings cog provides word/sentence selection, a target speed,
+an inactivity reset
 interval (default 15 seconds, 0 disables it), capitalization and punctuation
 preferences, and light/dark appearance. Settings are saved per profile. A
 pause after typing starts clears the entry and presents the same text again.

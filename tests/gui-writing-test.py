@@ -79,21 +79,21 @@ with tempfile.TemporaryDirectory() as temporary:
 
     writing.show_settings()
     body = writing.settings_window.winfo_children()[0]
-    body.grid_slaves(row=1, column=1)[0].set("30")
-    body.grid_slaves(row=2, column=1)[0].set("0")
+    body.grid_slaves(row=3, column=1)[0].set("30")
+    body.grid_slaves(row=4, column=1)[0].set("0")
     for widget in body.winfo_children():
         if isinstance(widget, ttk.Checkbutton):
             widget.invoke()
-        if isinstance(widget, ttk.Radiobutton) and widget.cget("value") == "light":
+        if isinstance(widget, ttk.Radiobutton) and widget.cget("value") in ("light", "sentences"):
             widget.invoke()
         if isinstance(widget, ttk.Button) and widget.cget("text") == "Tallenna":
             widget.invoke()
     assert writing.view.cget("background") == "#ffffff"
     assert app.request("status")["typing"] == {
         "target_wpm": 30, "reset_seconds": 0, "punctuation": False,
-        "capitals": False, "theme": "light",
+        "capitals": False, "theme": "light", "mode": "sentences",
     }
-    writing.begin("sentences")
+    assert writing.mode == "sentences"
     target = writing.target
     assert target == target.lower() and "." not in target
     for char in target:

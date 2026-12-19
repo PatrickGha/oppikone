@@ -52,7 +52,7 @@ class PracticeTest(unittest.TestCase):
         settings = self.call("lapsi1", "status")["typing"]
         self.assertEqual(settings["reset_seconds"], 15)
         preferences = {"target_wpm": 25, "reset_seconds": 10,
-                       "punctuation": False, "capitals": False, "theme": "light"}
+                       "punctuation": False, "capitals": False, "theme": "light", "mode": "sentences"}
         self.assertEqual(self.call("lapsi1", "typing-settings", **preferences), preferences)
         self.assertNotEqual(self.call("lapsi2", "status")["typing"], preferences)
         self.practice = Practice(self.path, random.Random(12), lambda: self.now)
@@ -70,6 +70,16 @@ class PracticeTest(unittest.TestCase):
         self.assertEqual(self.call("lapsi1", "status")["count"], 1)
         with self.assertRaises(ValueError):
             self.call("lapsi1", "typing-settings", **{**preferences, "reset_seconds": -1})
+
+    def test_v4_typing_preferences_gain_default_mode(self):
+        preferences = self.call("lapsi1", "status")["typing"]
+        self.call("lapsi1", "typing-settings", **{**preferences, "target_wpm": 35})
+        with progress.database(self.path, "rw") as db:
+            db.execute("ALTER TABLE typing_preferences DROP COLUMN mode")
+            db.execute("PRAGMA user_version = 4")
+        progress.initialize(self.path, PROFILES)
+        self.assertEqual(self.call("lapsi1", "status")["typing"]["mode"], "words")
+        self.assertEqual(self.call("lapsi1", "status")["typing"]["target_wpm"], 35)
 
     def test_only_word_and_sentence_practice_is_available(self):
         for mode in ("letters", "terminal", "creative", "bonus"):

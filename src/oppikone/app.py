@@ -43,7 +43,7 @@ class App:
         self.preferences = status["typing"]
         self.role = status["role"]
         self.autostart = status["autostart"]
-        self.mode = "words"
+        self.mode = self.preferences["mode"]
         self.active = False
         self.started = False
         self.reset_timer = None
@@ -63,8 +63,6 @@ class App:
         bar = ttk.Frame(frame)
         bar.pack(fill="x", pady=(0, 5))
         ttk.Label(bar, text="Kisakirjoittaja", font="TkHeadingFont").pack(side="left", padx=(0, 12))
-        for mode, name in LABELS.items():
-            ttk.Button(bar, text=name, command=lambda mode=mode: self.begin(mode)).pack(side="left", padx=3)
         self.goal = ttk.Label(bar, style="Muted.TLabel")
         self.goal.pack(side="right", padx=4)
         self.status = ttk.Label(frame, style="Muted.TLabel", wraplength=600)
@@ -256,6 +254,7 @@ class App:
         window.resizable(False, False)
         body = ttk.Frame(window, padding=18)
         body.pack(fill="both", expand=True)
+        mode = tk.StringVar(value=self.preferences["mode"])
         target = tk.StringVar(value=self.preferences["target_wpm"])
         reset = tk.StringVar(value=self.preferences["reset_seconds"])
         punctuation = tk.BooleanVar(value=self.preferences["punctuation"])
@@ -263,17 +262,20 @@ class App:
         theme = tk.StringVar(value=self.preferences["theme"])
         autostart = tk.BooleanVar(value=self.autostart)
         ttk.Label(body, text="Kirjoitus", font="TkHeadingFont").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
-        ttk.Label(body, text="Tavoitenopeus (sanaa/min)").grid(row=1, column=0, sticky="w", pady=4)
-        ttk.Spinbox(body, from_=1, to=300, textvariable=target, width=7).grid(row=1, column=1, padx=8)
-        ttk.Label(body, text="Tauon aikaraja (sekuntia, 0 = pois)").grid(row=2, column=0, sticky="w", pady=4)
-        ttk.Spinbox(body, from_=0, to=600, textvariable=reset, width=7).grid(row=2, column=1, padx=8)
-        ttk.Checkbutton(body, text="Välimerkit", variable=punctuation).grid(row=3, column=0, columnspan=2, sticky="w")
-        ttk.Checkbutton(body, text="Isot kirjaimet", variable=capitals).grid(row=4, column=0, columnspan=2, sticky="w")
-        ttk.Label(body, text="Ulkoasu", font="TkHeadingFont").grid(row=5, column=0, sticky="w", pady=(12, 4))
-        ttk.Radiobutton(body, text="Tumma", variable=theme, value="dark").grid(row=6, column=0, sticky="w")
-        ttk.Radiobutton(body, text="Vaalea", variable=theme, value="light").grid(row=7, column=0, sticky="w")
+        ttk.Label(body, text="Harjoitustyyppi").grid(row=1, column=0, sticky="w", pady=4)
+        for row, (value, label) in enumerate(LABELS.items(), start=1):
+            ttk.Radiobutton(body, text=label, variable=mode, value=value).grid(row=row, column=1, sticky="w")
+        ttk.Label(body, text="Tavoitenopeus (sanaa/min)").grid(row=3, column=0, sticky="w", pady=4)
+        ttk.Spinbox(body, from_=1, to=300, textvariable=target, width=7).grid(row=3, column=1, padx=8)
+        ttk.Label(body, text="Tauon aikaraja (sekuntia, 0 = pois)").grid(row=4, column=0, sticky="w", pady=4)
+        ttk.Spinbox(body, from_=0, to=600, textvariable=reset, width=7).grid(row=4, column=1, padx=8)
+        ttk.Checkbutton(body, text="Välimerkit", variable=punctuation).grid(row=5, column=0, columnspan=2, sticky="w")
+        ttk.Checkbutton(body, text="Isot kirjaimet", variable=capitals).grid(row=6, column=0, columnspan=2, sticky="w")
+        ttk.Label(body, text="Ulkoasu", font="TkHeadingFont").grid(row=7, column=0, sticky="w", pady=(12, 4))
+        ttk.Radiobutton(body, text="Tumma", variable=theme, value="dark").grid(row=8, column=0, sticky="w")
+        ttk.Radiobutton(body, text="Vaalea", variable=theme, value="light").grid(row=9, column=0, sticky="w")
         if self.role == "parent":
-            ttk.Checkbutton(body, text="Avaa Kisakirjoittaja lasten kirjautuessa", variable=autostart).grid(row=8, column=0, columnspan=2, sticky="w", pady=(10, 0))
+            ttk.Checkbutton(body, text="Avaa Kisakirjoittaja lasten kirjautuessa", variable=autostart).grid(row=10, column=0, columnspan=2, sticky="w", pady=(10, 0))
 
         def dismiss():
             self.settings_window = None
@@ -286,22 +288,23 @@ class App:
         def save():
             try:
                 updated = request("typing-settings", target_wpm=int(target.get()), reset_seconds=int(reset.get()),
-                                  punctuation=punctuation.get(), capitals=capitals.get(), theme=theme.get())
+                                  punctuation=punctuation.get(), capitals=capitals.get(), theme=theme.get(),
+                                  mode=mode.get())
                 if self.role == "parent" and autostart.get() != self.autostart:
                     request("settings", enabled=autostart.get())
                     self.autostart = autostart.get()
             except ValueError as error:
                 messagebox.showerror("Asetukset", str(error), parent=window)
                 return
-            changes_prompt = any(updated[key] != self.preferences[key] for key in ("punctuation", "capitals"))
+            changes_prompt = any(updated[key] != self.preferences[key] for key in ("punctuation", "capitals", "mode"))
             self.preferences = updated
             self.apply_theme()
             self.goal.configure(text=f"Tavoite {updated['target_wpm']} sanaa/min")
             dismiss()
             if changes_prompt:
-                self.begin(self.mode)
+                self.begin(updated["mode"])
 
-        ttk.Button(body, text="Tallenna", style="Accent.TButton", command=save).grid(row=9, column=0, columnspan=2, sticky="ew", pady=(14, 0))
+        ttk.Button(body, text="Tallenna", style="Accent.TButton", command=save).grid(row=11, column=0, columnspan=2, sticky="ew", pady=(14, 0))
         window.protocol("WM_DELETE_WINDOW", dismiss)
         window.grab_set()
 
