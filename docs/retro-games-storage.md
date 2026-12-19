@@ -49,3 +49,27 @@ isolated compiler for subsequent updates.
 The manual VM build and the new managed build cache are separate installations.
 Account for both when evaluating future cleanup, and preserve the compiler needed
 by Koodipaja and the runtime libraries needed by the games.
+
+## Measured managed installation on the Debian 13 VM (19 December 2026)
+
+The full Oppikone install successfully built all 16 games and rebuilt Koodipaja.
+The managed cache and executable files occupied the following allocated space.
+
+| Item | Size |
+| --- | ---: |
+| Minimal Rust toolchain | 599.5 MiB |
+| Cargo registry and downloaded crates | 81.0 MiB |
+| Pinned source checkout | 1.4 MiB |
+| Compilation output, including the built game copies | 168.0 MiB |
+| Downloaded rustup archive and extracted package | 8.9 MiB |
+| **Total retained build cache** | **858.8 MiB** |
+| **Installed playable executables** | **20.9 MiB** |
+
+No additional APT packages were required on this VM because the earlier manual
+installation already supplied the dependencies. Based on its previous APT
+transactions, the new installer would add about 2 MiB of direct build-package
+files to the earlier Debian baseline (`libasound2-dev`, `pkg-config`, `pkgconf`,
+`pkgconf-bin`, `libpkgconf3` and `libcurl4t64`), plus any additional dependencies
+needed on a different system. The per-installation ledger records the actual
+packages and sizes. The existing manual Rust installation and build directory
+were retained.

@@ -28,7 +28,7 @@ while (($#)); do
         --dry-run) dry_run=true ;;
         --local) ;;
         --games=none|--games=light) games_profile=${1#*=} ;;
-        # Older update commands continue to select the remaining three games.
+        # Older update commands continue to select the default games.
         --games=retro|--games=full) games_profile=light ;;
         --no-games) games_profile=none ;;
         --chess|--no-chess) ;;

@@ -1,4 +1,4 @@
-# Persist whether the three offline board and card games should be installed.
+# Persist whether the offline games should be installed.
 games_config=/etc/oppikone/games.conf
 games_directory=/usr/local/share/oppikone/games
 
