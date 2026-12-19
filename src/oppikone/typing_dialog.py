@@ -81,8 +81,8 @@ class SettingsDialog:
         self.restart_check.grid(row=4, column=0, columnspan=2, sticky="w", pady=(2, 8))
         self.spin(panel, 5, "target_wpm", "Tavoitenopeus (sanaa/min)")
         self.spin(panel, 6, "daily_goal", "Päivätavoite (min, 0 = pois)")
-        self.spin(panel, 7, "lesson_words", "Sanoja sana- ja ohjatuissa tehtävissä")
-        self.spin(panel, 8, "repeat_words", "Toista kukin sana")
+        self.spin(panel, 7, "lesson_words", "Sanoja tehtävässä (tavoite)")
+        self.spin(panel, 8, "repeat_words", "Toista sana (sanat ja ohjattu)")
         self.check(panel, 9, "punctuation", "Välimerkit")
         self.check(panel, 10, "capitals", "Isot kirjaimet")
 

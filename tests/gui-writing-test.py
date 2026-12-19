@@ -139,9 +139,11 @@ with tempfile.TemporaryDirectory() as temporary:
     selected = app.request("status")["typing"]["book_us"]
     assert selected != 0
     before = writing.target
+    pending = practice.pending["test"]
+    expected_cursor = (pending.next_position, pending.next_offset)
     for char in before:
         writing.on_key(key(char))
     book = next(book for book in app.request("books", layout="us")["books"] if book["id"] == selected)
-    assert book["position"] == 1 and writing.target != before
+    assert (book["position"], book["offset"]) == expected_cursor and writing.target != before
     writing.close()
     print("Kisakirjoittaja single-field typing, keyboard hints, idle resets and automatic completion verified")

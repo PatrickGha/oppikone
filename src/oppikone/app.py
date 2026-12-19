@@ -12,6 +12,7 @@ from tkinter import font, messagebox, ttk
 from service import SOCKET_PATH
 from typing_keyboard import TypingKeyboard
 from typing_dialog import SettingsDialog, MODE_LABELS
+import lessons
 
 
 def request(action, **fields):
@@ -208,11 +209,16 @@ class App:
             self.key_row.pack_forget()
             book = lesson.get("book") or lesson.get("source")
             if book:
-                detail = f"{book['title']} · William Shakespeare"
+                titles = ", ".join(source["title"] for source in lesson.get("sources", [book]))
+                detail = f"{titles} · William Shakespeare"
                 if book["translator"]:
                     detail += " · suom. Paavo Cajander"
                 if "position" in book:
-                    detail += f" · {min(book['position'] + 1, book['count'])}/{book['count']}"
+                    start = min(book["position"] + 1, book["count"])
+                    end = book.get("end_position", start) + bool(book.get("end_offset"))
+                    end = min(max(start, end), book["count"])
+                    detail += f" · {start}–{end}/{book['count']}" if end > start else f" · {start}/{book['count']}"
+                detail += f" · {lessons.word_count(lesson['prompt'])} sanaa"
             else:
                 detail = f"{MODE_LABELS[self.mode]} · William Shakespeare"
         if self.mode == "words" and self.preferences["layout"] == "fi":

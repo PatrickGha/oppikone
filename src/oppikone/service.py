@@ -33,7 +33,8 @@ class PendingLesson:
     layout: str
     start: float
     book_id: int = 0
-    position: int = 0
+    next_position: int = 0
+    next_offset: int = 0
     token: str = field(default_factory=lambda: secrets.token_hex(12))
 
 
@@ -93,8 +94,10 @@ class Practice:
                 if layout not in ("fi", "us"):
                     raise ValueError("Tuntematon harjoituskieli.")
                 books = self.corpus.books(layout)
-                positions = dict(db.execute("SELECT book_id,position FROM typing_book_progress WHERE username=?", (username,)))
-                return {"books": [{**book, "position": positions.get(book["id"], 0)} for book in books]}
+                positions = {book_id: (position, offset) for book_id, position, offset in db.execute(
+                    "SELECT book_id,position,offset FROM typing_book_progress WHERE username=?", (username,))}
+                return {"books": [{**book, "position": positions.get(book["id"], (0, 0))[0],
+                                   "offset": positions.get(book["id"], (0, 0))[1]} for book in books]}
             if action == "restart-book":
                 book_id = message.get("book_id")
                 if type(book_id) is not int or not any(self.corpus.book(layout, book_id) for layout in ("fi", "us")):
@@ -103,9 +106,7 @@ class Practice:
                 self.pending.pop(username, None)
                 return {}
             if action == "start-typing":
-                pending = self.pending.get(username)
-                if pending is None:
-                    raise ValueError("Valitse ensin kirjoitusharjoitus.")
+                pending = self.pending_lesson(username, message.get("lesson_id"))
                 pending.start = self.clock()
                 return {}
             if action == "begin":
@@ -124,7 +125,8 @@ class Practice:
         preferences = typing_preferences(db, username)
         layout = preferences["layout"]
         previous = self.previous_prompts.get((username, mode, layout))
-        book_id, position = 0, 0
+        book_id, next_position, next_offset = 0, 0, 0
+        target_words = preferences["lesson_words"]
         details = {}
         if mode == "guided":
             state = self.learning(db, username, preferences)
@@ -135,25 +137,35 @@ class Practice:
             target = format_words(words, preferences, self.rng)
         elif mode == "sentences":
             for _ in range(3):
-                text, book = self.corpus.random_sentence(layout, self.rng)
-                target = lessons.format_typing_prompt(text, preferences["punctuation"], preferences["capitals"])
+                passages = self.corpus.random_passages(layout, target_words + 1, self.rng)
+                selection = lessons.select_passages((text for text, _ in passages), target_words)
+                target = lessons.format_typing_prompt(selection.text, preferences["punctuation"], preferences["capitals"])
                 if target != previous:
                     break
-            details["source"] = book
+            used = selection.completed + bool(selection.offset)
+            sources = list({book["id"]: book for _, book in passages[:used]}.values())
+            details["source"] = sources[0]
+            details["sources"] = sources
         else:
             books = self.corpus.books(layout)
             book = next((book for book in books if book["id"] == preferences[f"book_{layout}"]), books[0])
             book_id = book["id"]
-            row = db.execute("SELECT position FROM typing_book_progress WHERE username=? AND book_id=?", (username, book_id)).fetchone()
-            position = row[0] if row else 0
-            details["book"] = {**book, "position": position}
+            row = db.execute("SELECT position,offset FROM typing_book_progress WHERE username=? AND book_id=?", (username, book_id)).fetchone()
+            position, offset = row if row else (0, 0)
+            details["book"] = {**book, "position": position, "offset": offset}
             if position >= book["count"]:
                 self.pending.pop(username, None)
                 return {"prompt": "", "finished": True, **details}
-            text = self.corpus.passage(book_id, position)
-            target = lessons.format_typing_prompt(text, preferences["punctuation"], preferences["capitals"])
+            passages = self.corpus.book_passages(book_id, position, target_words + 1)
+            passages[0] = passages[0][offset:]
+            selection = lessons.select_passages(passages, target_words)
+            next_position = position + selection.completed
+            if selection.offset:
+                next_offset = selection.offset + (offset if selection.completed == 0 else 0)
+            details["book"].update(end_position=next_position, end_offset=next_offset)
+            target = lessons.format_typing_prompt(selection.text, preferences["punctuation"], preferences["capitals"])
         self.previous_prompts[username, mode, layout] = target
-        pending = PendingLesson(mode, target, layout, self.clock(), book_id, position)
+        pending = PendingLesson(mode, target, layout, self.clock(), book_id, next_position, next_offset)
         self.pending[username] = pending
         return {"prompt": target, "lesson_id": pending.token, **details}
 
@@ -195,9 +207,9 @@ class Practice:
         db.execute("""INSERT INTO attempts(username,mode,passed,accuracy,wpm,duration_seconds,completed_on)
             VALUES (?,?,?,?,?,?,?)""", (username, pending.mode, passed, accuracy, wpm, round(elapsed), date.today().isoformat()))
         if pending.book_id:
-            db.execute("""INSERT INTO typing_book_progress(username,book_id,position) VALUES (?,?,?)
-                ON CONFLICT(username,book_id) DO UPDATE SET position=excluded.position""",
-                (username, pending.book_id, pending.position + 1))
+            db.execute("""INSERT INTO typing_book_progress(username,book_id,position,offset) VALUES (?,?,?,?)
+                ON CONFLICT(username,book_id) DO UPDATE SET position=excluded.position,offset=excluded.offset""",
+                (username, pending.book_id, pending.next_position, pending.next_offset))
         self.pending.pop(username)
         return {"passed": passed, "accuracy": accuracy, "wpm": wpm}
 

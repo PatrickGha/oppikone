@@ -20,16 +20,19 @@ class Corpus:
     def book(self, language, book_id):
         return next((book for book in self.books(language) if book["id"] == book_id), None)
 
-    def passage(self, book_id, position):
+    def book_passages(self, book_id, position, limit):
         with progress.database(self.path, "ro") as db:
-            row = db.execute("SELECT text FROM typing_passages WHERE book_id=? AND position=?",
-                             (book_id, position)).fetchone()
-        return row[0] if row else None
+            return [row[0] for row in db.execute("""SELECT text FROM typing_passages
+                        WHERE book_id=? AND position>=? ORDER BY position LIMIT ?""",
+                        (book_id, position, limit))]
 
-    def random_sentence(self, language, rng):
+    def random_passages(self, language, limit, rng):
         books = self.books(language)
-        book = rng.choices(books, weights=[book["count"] for book in books], k=1)[0]
-        return self.passage(book["id"], rng.randrange(book["count"])), book
+        selected = rng.choices(books, weights=[book["count"] for book in books], k=limit)
+        with progress.database(self.path, "ro") as db:
+            return [(db.execute("SELECT text FROM typing_passages WHERE book_id=? AND position=?",
+                                (book["id"], rng.randrange(book["count"]))).fetchone()[0], book)
+                    for book in selected]
 
     def random_words(self, language, count, rng):
         with progress.database(self.path, "ro") as db:

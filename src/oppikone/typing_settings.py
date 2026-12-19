@@ -15,7 +15,7 @@ EXTRA = {"recover_keys": False, "home_row": False, "natural_words": True,
          "book_fi": 0, "book_us": 0}
 DEFAULT_TYPING = {**CORE, **EXTRA}
 INTEGER_RANGES = {"target_wpm": (1, 300), "reset_seconds": (0, 600),
-                  "unlock_letters": (6, 29), "repeat_words": (1, 5), "lesson_words": (3, 30),
+                  "unlock_letters": (6, 29), "repeat_words": (1, 5), "lesson_words": (1, 30),
                   "capital_percent": (0, 100), "punctuation_percent": (0, 100),
                   "daily_goal": (0, 180), "font_size": (14, 36),
                   "book_fi": (0, 1_000_000), "book_us": (0, 1_000_000)}

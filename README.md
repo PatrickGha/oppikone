@@ -96,8 +96,12 @@ The settings cog offers four practice modes:
   algorithm (https://github.com/aradzie/keybr.com).
 - **Sanat:** random words from all Shakespeare books in the chosen language.
 - **Lauseet:** random sentences from the same collection, with source titles.
+  The word target selects the nearest combined length.
 - **Kirja:** choose a work and type its passages in original order. Each user's
-  place in each book is stored automatically. A completed book can be restarted
+  place in each book is stored automatically, including any partially written
+  sentence. Complete sentences are preferred, and commas or semicolons may
+  serve as boundaries if the closest total differs by more than four words.
+  A completed book can be restarted
   explicitly from settings.
 
 The shared offline curriculum database contains all 44 works of the English

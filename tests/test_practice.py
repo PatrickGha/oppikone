@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import pwd
 import random
+import shutil
 import socket
 import socketserver
 import sqlite3
@@ -145,7 +146,7 @@ class PracticeTest(unittest.TestCase):
             self.assertTrue(all(book["count"] > 0 and book["source"].startswith("https://") for book in books))
         books = self.call("lapsi1", "books", layout="fi")["books"]
         book = next(book for book in books if book["title"] == "Hamlet")
-        self.call("lapsi1", "typing-settings", mode="book", book_fi=book["id"])
+        self.call("lapsi1", "typing-settings", mode="book", book_fi=book["id"], lesson_words=1)
         first = self.call("lapsi1", "begin", mode="book")
         self.assertEqual(first["book"]["position"], 0)
         with progress.database(self.corpus_path, "ro") as db:
@@ -160,25 +161,79 @@ class PracticeTest(unittest.TestCase):
         self.practice = Practice(self.path, corpus_path=self.corpus_path)
         second = self.call("lapsi1", "begin", mode="book")
         self.assertEqual((second["prompt"], second["book"]["position"]), (second_text, 1))
-        self.call("lapsi2", "typing-settings", mode="book", book_fi=book["id"])
+        self.call("lapsi2", "typing-settings", mode="book", book_fi=book["id"], lesson_words=1)
         self.assertEqual(self.call("lapsi2", "begin", mode="book")["prompt"], first_text)
         self.call("lapsi1", "restart-book", book_id=book["id"])
         self.assertEqual(self.call("lapsi1", "begin", mode="book")["prompt"], first_text)
         with progress.database(self.path, "rw") as db:
-            db.execute("INSERT INTO typing_book_progress VALUES (?,?,?)", ("lapsi1", book["id"], book["count"] - 1))
+            db.execute("INSERT INTO typing_book_progress(username,book_id,position) VALUES (?,?,?)", ("lapsi1", book["id"], book["count"] - 1))
+        self.call("lapsi1", "typing-settings", lesson_words=30)
         last = self.call("lapsi1", "begin", mode="book")
         self.call("lapsi1", "answer", text=last["prompt"])
         self.assertTrue(self.call("lapsi1", "begin", mode="book")["finished"])
 
     def test_random_words_and_sentences_come_from_books(self):
         for layout in ("fi", "us"):
-            self.call("lapsi1", "typing-settings", layout=layout, capital_percent=0, punctuation_percent=0)
+            self.call("lapsi1", "typing-settings", layout=layout, capital_percent=0, punctuation_percent=0, lesson_words=20)
             words = self.call("lapsi1", "begin", mode="words")["prompt"].split()
+            rng_state = self.practice.rng.getstate()
+            passages = self.practice.corpus.random_passages(layout, 21, self.practice.rng)
+            self.practice.rng.setstate(rng_state)
+            selection = lessons.select_passages((text for text, _ in passages), 20)
             sentence = self.call("lapsi1", "begin", mode="sentences")
+            self.assertEqual(sentence["prompt"], selection.text)
+            used = selection.completed + bool(selection.offset)
+            self.assertEqual({source["id"] for source in sentence["sources"]}, {book["id"] for _, book in passages[:used]})
             with progress.database(self.corpus_path, "ro") as db:
                 for word in words:
                     self.assertIsNotNone(db.execute("SELECT 1 FROM typing_words WHERE language=? AND word=?", (layout, word)).fetchone())
-                self.assertIsNotNone(db.execute("SELECT 1 FROM typing_passages WHERE book_id=? AND text=?", (sentence["source"]["id"], sentence["prompt"])).fetchone())
+
+    def test_book_word_target_and_clause_resume(self):
+        corpus_path = self.path.with_name("test-corpus.sqlite3")
+        shutil.copyfile(self.corpus_path, corpus_path)
+        book_id = 999999
+        short_passages = ["One two three four five.", "One two three four five six seven eight.",
+                          "One two three four.", "One two three four five."]
+        clauses = ["One two three four five six seven eight nine,",
+                   "Ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen;",
+                   "Nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight."]
+        long_passage = " ".join(clauses)
+        passages = [*short_passages, long_passage, "And the book ends here."]
+        with progress.database(corpus_path, "rw") as db:
+            db.execute("INSERT INTO typing_books VALUES (?,?,?,?,?,?,?)", (book_id, "us", "Test", "Test", "", "https://example.com", len(passages)))
+            db.executemany("INSERT INTO typing_passages VALUES (?,?,?)", ((book_id, i, passage) for i, passage in enumerate(passages)))
+        self.practice = Practice(self.path, corpus_path=corpus_path)
+        self.call("lapsi1", "typing-settings", mode="book", layout="us", book_us=book_id, lesson_words=18)
+        self.assertEqual(self.call("lapsi1", "begin", mode="book")["prompt"], " ".join(short_passages[:3]))
+        self.call("lapsi1", "typing-settings", lesson_words=20)
+        first = self.call("lapsi1", "begin", mode="book")
+        self.assertEqual(first["prompt"], " ".join(short_passages))
+        self.call("lapsi1", "answer", text=first["prompt"], lesson_id=first["lesson_id"])
+        self.call("lapsi1", "typing-settings", lesson_words=9)
+        second = self.call("lapsi1", "begin", mode="book")
+        self.assertEqual(second["prompt"], clauses[0])
+        self.assertEqual(self.call("lapsi1", "begin", mode="book")["prompt"], clauses[0])
+        self.call("lapsi1", "answer", text=second["prompt"])
+        self.practice = Practice(self.path, corpus_path=corpus_path)
+        self.call("lapsi1", "typing-settings", punctuation=False)
+        third = self.call("lapsi1", "begin", mode="book")
+        self.assertEqual(third["prompt"], clauses[1].removesuffix(";"))
+        self.assertEqual(third["book"]["position"], 4)
+        self.call("lapsi1", "answer", text=third["prompt"])
+        self.call("lapsi1", "typing-settings", lesson_words=10, punctuation=True)
+        fourth = self.call("lapsi1", "begin", mode="book")
+        self.assertEqual(fourth["prompt"], clauses[2])
+        self.call("lapsi1", "answer", text=fourth["prompt"])
+        self.assertEqual(self.call("lapsi1", "begin", mode="book")["prompt"], passages[5])
+
+    def test_version_seven_book_position_migrates(self):
+        with progress.database(self.path, "rw") as db:
+            db.execute("INSERT INTO typing_book_progress(username,book_id,position) VALUES (?,?,?)", ("lapsi1", 15632, 9))
+            db.execute("ALTER TABLE typing_book_progress DROP COLUMN offset")
+            db.execute("PRAGMA user_version=7")
+        progress.initialize(self.path, PROFILES)
+        with progress.database(self.path, "ro") as db:
+            self.assertEqual(db.execute("SELECT position,offset FROM typing_book_progress WHERE username='lapsi1'").fetchone(), (9, 0))
 
     def test_guided_progress_unlocks_letters_and_tracks_errors(self):
         first = self.call("lapsi1", "begin", mode="guided")
@@ -288,6 +343,27 @@ class PracticeTest(unittest.TestCase):
 
 
 class LessonsTest(unittest.TestCase):
+    def test_nearest_complete_passages(self):
+        passages = ["One two three four five.", "One two three four five six seven eight.",
+                    "One two three four.", "One two three four five."]
+        self.assertEqual(lessons.select_passages(passages, 20).words, 22)
+        self.assertEqual(lessons.select_passages(passages, 18).words, 17)
+        self.assertEqual(lessons.select_passages(passages, 18).completed, 3)
+        self.assertEqual(lessons.word_count("One -- two, three."), 3)
+
+    def test_clause_boundaries_only_when_more_than_four_words_off(self):
+        passage = "One two three four, five six seven eight."
+        self.assertEqual(lessons.select_passages([passage], 4).text, passage)
+        long = "One two three four; five six seven eight nine ten eleven twelve."
+        result = lessons.select_passages([long], 4)
+        self.assertEqual((result.text, result.words, result.completed, result.offset), ("One two three four;", 4, 0, len("One two three four;")))
+        self.assertEqual(lessons.select_passages([long[result.offset:]], 8).text, "five six seven eight nine ten eleven twelve.")
+        first = "One two three four five."
+        long_next = "One two three four five six seven eight, nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty."
+        result = lessons.select_passages([first, long_next], 13)
+        self.assertEqual((result.words, result.completed), (13, 1))
+        self.assertEqual(result.text, first + " One two three four five six seven eight,")
+
     def test_typing_metrics(self):
         hits, accuracy, wpm = lessons.typing_result("aä ö", "aä o", 12)
         self.assertEqual((accuracy, wpm, hits["ä"], hits["ö"]), (75, 3, (1, 1), (1, 0)))
