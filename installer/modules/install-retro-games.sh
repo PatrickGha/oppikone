@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build the pinned Rust games with an isolated toolchain, leaving build files
-# and package accounting available for a later cleanup.
+# Build the pinned Rust games with an isolated toolchain. The final installer
+# cleanup removes build files after all applications are installed.
 set -euo pipefail
 
 profile=${1:?Supply the games profile}
@@ -14,7 +14,7 @@ work=$cache/build
 bin=/usr/local/lib/oppikone/retro-games/bin
 games=(adventure battleship breakout frogger hangman hunt-the-wumpus pacman pong robots rogue snake sokoban space-invaders star-trek tetris worm)
 
-install -d -m 0755 "$cache" "$state"
+install -d -m 0755 "$state"
 
 installed_packages() {
     dpkg-query -W -f='${db:Status-Status}\t${binary:Package}\t${Installed-Size}\n' |
@@ -64,7 +64,8 @@ build_as_user() {
 }
 
 record_storage() {
-    # du reports allocated bytes. The entire cache is intentional at this stage.
+    # Keep the last actual build measurement even after final cleanup.
+    [[ -d $cache ]] || return 0
     { printf 'bytes\tpath\n'; du -B1 -a -d 1 "$cache"; du -B1 -s "$bin" 2>/dev/null || true; } > "$state/storage.tsv"
 }
 trap record_storage EXIT

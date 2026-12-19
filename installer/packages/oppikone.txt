@@ -1,5 +1,6 @@
 python3
 python3-tk
+# Rust is needed to compile Koodipaja and is removed during final cleanup.
 rustc
 tk
 sqlite3
@@ -9,3 +10,4 @@ polkitd
 git
 openssh-client
 fontconfig
+ca-certificates

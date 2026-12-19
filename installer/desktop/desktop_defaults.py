@@ -12,7 +12,6 @@ WALLPAPERS = Path("/usr/local/share/oppikone/wallpapers")
 APPLICATIONS = (
     "/usr/local/share/applications/kisakirjoittaja.desktop",
     "/usr/local/share/applications/koodipaja.desktop",
-    "/usr/share/applications/tuxpaint.desktop",
     "/usr/share/applications/qterminal.desktop",
 )
 GAME_APPLICATIONS = Path("/usr/local/share/oppikone/games")
@@ -24,6 +23,7 @@ WRITING_APP = ("/usr/local/share/applications/kisakirjoittaja.desktop",)
 RETIRED_CODING_SHORTCUTS = {
     "koodipolku.desktop": "/usr/bin/python3 -B /usr/local/lib/oppikone/coding.py",
 }
+RETIRED_TUX_PAINT = {"tuxpaint.desktop": "tuxpaint"}
 OBSOLETE_SHORTCUTS = {
     "featherpad.desktop": "featherpad %U",
     "nano.desktop": "nano",
@@ -271,5 +271,6 @@ if __name__ == "__main__":
     apply_defaults(config, home)
     migrate_trainer_shortcuts(config, home)
     migrate_writing_shortcut(config, home)
+    remove_obsolete_shortcuts(desktop_directory(home), RETIRED_TUX_PAINT)
     sync_game_shortcuts(home)
     sync_terminal_games_list(home)

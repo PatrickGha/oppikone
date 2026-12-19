@@ -11,12 +11,13 @@ Git. Preserve administrative memberships and SSH settings.
 The tracked manifests install LXQt core with Openbox, LightDM and its GTK
 greeter, Breeze icons, LXQt power management, UPower and brightnessctl. The
 desktop has Firefox ESR with its Finnish language pack. The offline selection
-includes FeatherPad, QTerminal, nano, Tux Paint and the Finnish offline Python
+includes FeatherPad, QTerminal, nano and the Finnish offline Python
 trainer Koodipaja. The games module installs Aisleriot, GNOME Mines and GNOME
 Mahjongg by default. Updates remove the retired game packages and their shortcuts.
 The 16 Rust terminal games are compiled from the pinned retro-games source and
 installed system-wide, with a Finnish PäätePelit command list on each desktop.
-Retain an inventory of build packages and cache sizes for future cleanup.
+Record build packages and cache sizes, then remove build-only dependencies and
+cache files after the complete installation.
 
 Apply the Leech LXQt theme, visible menu button, BlueFeathers wallpaper and
 desktop application shortcuts before each account's first LXQt session after
@@ -24,8 +25,8 @@ installation or update. Provide DarkStreaks as an alternate wallpaper and
 preserve subsequent user customizations. Koodipaja provides structured Python
 practice and a locally generated curriculum database on fresh installs and updates.
 Trust the installed copies of application shortcuts individually through GVFS.
-Keep Home and Trash on the desktop with Kisakirjoittaja, Koodipaja, Tux Paint,
-QTerminal and a Pelit folder containing trusted shortcuts to the installed graphical games. Game launchers also appear under Pelit in LXQt.
+Keep Home and Trash on the desktop with Kisakirjoittaja, Koodipaja, QTerminal
+and a Pelit folder containing trusted shortcuts to the installed graphical games. Game launchers also appear under Pelit in LXQt.
 
 Capture the working laptop's package selection, icon and LXQt defaults,
 display manager, suspend and lid behavior, backlight provider, function keys,

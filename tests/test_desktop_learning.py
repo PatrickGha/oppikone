@@ -182,6 +182,10 @@ class DesktopDefaultsTest(unittest.TestCase):
             shortcut.write_text("[Desktop Entry]\nType=Application\nExec=custom-app\n")
             desktop_defaults.remove_obsolete_shortcuts(desktop)
             self.assertTrue(shortcut.exists())
+            old_paint = desktop / "tuxpaint.desktop"
+            old_paint.write_text("[Desktop Entry]\nType=Application\nExec=tuxpaint\n")
+            desktop_defaults.remove_obsolete_shortcuts(desktop, desktop_defaults.RETIRED_TUX_PAINT)
+            self.assertFalse(old_paint.exists())
 
     def test_terminal_game_list_on_existing_desktop(self):
         with tempfile.TemporaryDirectory() as temporary:

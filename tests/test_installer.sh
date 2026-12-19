@@ -17,6 +17,13 @@ grep -q 'typing_dialog.py' "$work/plan"
 grep -q 'UbuntuMono-Regular.ttf' "$work/plan"
 grep -q 'OpenSans-Regular.ttf' "$work/plan"
 grep -q 'fc-cache -f /usr/local/share/fonts/oppikone' "$work/plan"
+if grep -Eq 'apt-get install.*(^| )tuxpaint( |$)' "$work/plan"; then
+    exit 1
+fi
+grep -q 'apt-get autoremove -y --purge' "$work/plan"
+grep -q 'rm -rf -- /var/cache/oppikone/retro-games' "$work/plan"
+[[ $(tail -n 1 "$work/plan") == *'apt-get distclean '* ]]
+awk '/systemctl restart oppikone.service/ {installed=1} /apt-get autoremove/ {if (!installed) exit 1; cleaned=1} END {if (!cleaned) exit 1}' "$work/plan"
 ./install --dry-run --games=light > "$work/games-light"
 ./install --dry-run --games=none > "$work/games-none"
 ./install --dry-run --games=retro > "$work/games-retro"
@@ -78,9 +85,22 @@ grep -q 'org.gnome.Mines.desktop' "$work/games-light"
         fi
     }
     run() { printf '%s ' "$@"; printf '\n'; }
-    install_games
+    remove_retired_games
 ) > "$work/games-removal"
 grep -q 'apt-get remove -y --no-auto-remove xblast-tnt xblast-tnt-images alex4-data other-game $' "$work/games-removal"
+
+(
+    source installer/modules/cleanup.sh
+    dry_run=true
+    remove_retired_games() { :; }
+    dpkg-query() {
+        printf '%s\n' $'installed\ttuxpaint' $'installed\ttuxpaint-data' $'installed\ttuxpaint-stamps-default' $'not-installed\tkturtle'
+    }
+    run() { printf '%s ' "$@"; printf '\n'; }
+    cleanup_installation
+) > "$work/cleanup"
+grep -q 'apt-get purge -y --no-auto-remove tuxpaint tuxpaint-data tuxpaint-stamps-default $' "$work/cleanup"
+grep -q 'apt-mark auto rustc rustup cargo gcc libc6-dev libasound2-dev pkg-config libcurl4t64 $' "$work/cleanup"
 
 ./install.sh --local --dry-run --update > "$work/local-plan"
 ! grep -q 'Lataa GitHubin master-haara' "$work/local-plan"

@@ -1,5 +1,4 @@
 featherpad
 qterminal
 qterminal-l10n
-tuxpaint
 nano

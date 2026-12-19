@@ -86,6 +86,7 @@ source installer/modules/desktop.sh
 source installer/modules/accounts.sh
 source installer/modules/progress.sh
 source installer/modules/games.sh
+source installer/modules/cleanup.sh
 
 check_accounts
 check_desktop
@@ -103,3 +104,4 @@ configure_desktop
 configure_accounts
 install_learning_desktop
 install_progress
+cleanup_installation

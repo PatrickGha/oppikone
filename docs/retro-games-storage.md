@@ -2,8 +2,8 @@
 
 The installer builds the 16 playable games from `iGentAI/retro-games` at
 revision `4c6cdffd43af0bd7c83022321c96f6bec9eebd8b` with Rust 1.100.1, the
-minimal Rust profile and the repository's locked Cargo dependencies. It keeps
-build files and records the installation footprint for future cleanup.
+minimal Rust profile and the repository's locked Cargo dependencies. It records
+the installation footprint before removing build files at the end of installation.
 
 ## Existing manual build on the Debian 13 VM (19 December 2026)
 
@@ -29,7 +29,8 @@ The original Oppikone installer used Debian `rustc` to build Koodipaja.
 The installer extracts the Debian rustup archive in its private cache and uses
 it to install a pinned minimal Rust toolchain. This avoids replacing Debian's
 Rust compiler. If Debian rustup is already installed, Koodipaja uses the
-isolated compiler for subsequent updates.
+isolated compiler for that installation. Final cleanup makes the Debian compiler
+available for temporary installation on the next update.
 
 - `/var/cache/oppikone/retro-games/rustup-deb` and `rustup-package` hold the
   downloaded Debian archive and extracted files.
@@ -46,9 +47,10 @@ isolated compiler for subsequent updates.
   runtime library (`libasound2t64`), along with standard system libraries.
 - `/usr/local/share/oppikone/PäätePelit` is the desktop command-list template.
 
-The manual VM build and the new managed build cache are separate installations.
-Account for both when evaluating future cleanup, and preserve the compiler needed
-by Koodipaja and the runtime libraries needed by the games.
+The final stage removes the managed cache, marks build prerequisites automatic
+and runs APT autoremove and distclean. It retains the game executables, learning
+applications and runtime libraries. On subsequent updates the compiler is
+installed temporarily again. A previously built game revision is reused.
 
 ## Measured managed installation on the Debian 13 VM (19 December 2026)
 
@@ -62,7 +64,7 @@ The managed cache and executable files occupied the following allocated space.
 | Pinned source checkout | 1.4 MiB |
 | Compilation output, including the built game copies | 168.0 MiB |
 | Downloaded rustup archive and extracted package | 8.9 MiB |
-| **Total retained build cache** | **858.8 MiB** |
+| **Total build cache before cleanup** | **858.8 MiB** |
 | **Installed playable executables** | **20.9 MiB** |
 
 No additional APT packages were required on this VM because the earlier manual
@@ -71,5 +73,9 @@ transactions, the new installer would add about 2 MiB of direct build-package
 files to the earlier Debian baseline (`libasound2-dev`, `pkg-config`, `pkgconf`,
 `pkgconf-bin`, `libpkgconf3` and `libcurl4t64`), plus any additional dependencies
 needed on a different system. The per-installation ledger records the actual
-packages and sizes. The existing manual Rust installation and build directory
-were retained.
+packages and sizes. The manual VM build and managed cache were both initially
+retained for measurement. The final cleanup now removes the managed cache on
+every successful installation. The known manual VM build is migrated once by
+explicitly selecting its home directory with `OPPIKONE_LEGACY_RETRO_HOME` during
+installation; the migration verifies the pinned upstream checkout and removes
+its build directory and known Rust cache files.

@@ -70,13 +70,13 @@ Keep state, real household data, credentials and keys outside Git.
 After an install or update, sign out of LXQt and sign back in (or reboot).
 Each account gets the Leech theme, a visible **Valikko** launcher, and the
 BlueFeathers wallpaper the first time it enters LXQt with these defaults.
-Desktop shortcuts include Kisakirjoittaja, Koodipaja, Tux Paint and QTerminal,
+Desktop shortcuts include Kisakirjoittaja, Koodipaja and QTerminal,
 alongside Home and Trash. The **Pelit** folder contains executable, individually
 trusted shortcuts to the installed graphical game collection. The folder is
 synchronized at every LXQt login, and previous default game shortcuts are
 moved into it. FeatherPad and Nano are available from the application menu. An
-update removes the retired Koodipolku application and removes its default
-shortcut at the next LXQt login. Older default FeatherPad, Nano, Computer and
+update removes the retired Koodipolku and Tux Paint applications and their default
+shortcuts at the next LXQt login. Older default FeatherPad, Nano, Computer and
 Network shortcuts are also migrated.
 The defaults also apply to new users. Later logins and installer reruns preserve
 personal desktop customization.
@@ -110,13 +110,18 @@ Cargo dependencies. Enter a game name such as `pacman`, `tetris`, `snake` or
 their desktop listing every command. The executable files are installed in
 `/usr/local/lib/oppikone/retro-games/bin` and linked from `/usr/local/bin`.
 
-The installer keeps the isolated compiler, downloaded dependency sources and
-build outputs in `/var/cache/oppikone/retro-games`. It records newly installed
+The installer uses `/var/cache/oppikone/retro-games` for the isolated compiler,
+downloaded dependency sources and build outputs. It records newly installed
 build packages and their installed sizes in
 `/var/lib/oppikone-retro-games/added-packages.tsv`, and allocated disk usage in
 `/var/lib/oppikone-retro-games/storage.tsv`. See the
-[build storage inventory](docs/retro-games-storage.md) for the manual VM build
-and the files to account for during future cleanup.
+[build storage inventory](docs/retro-games-storage.md) for the measured build sizes.
+After all programs and services are installed, the final cleanup removes Tux
+Paint, retired packages, unused build dependencies, the retro-games build cache
+and downloaded APT archives and indexes. The executable games and learning
+applications and their data remain installed. Subsequent updates reinstall
+the required compiler temporarily and reuse the previously built terminal games
+when their pinned revision is already installed.
 
 ## Kisakirjoittaja
 

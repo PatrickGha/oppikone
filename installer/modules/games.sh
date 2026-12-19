@@ -15,10 +15,9 @@ resolve_games() {
     games_profile=${games_profile:-$saved_profile}
 }
 
-install_games() {
-    local status package section entry launcher gtk_games=false
-    local -a packages=() retired_packages=()
-
+remove_retired_games() {
+    local status package section
+    local -a retired_packages=()
     # Remove installed games and their data from older collections. Preserve
     # the three remaining games, including any separately packaged data.
     while IFS=$'\t' read -r status package section; do
@@ -36,7 +35,11 @@ install_games() {
     if ((${#retired_packages[@]})); then
         run env DEBIAN_FRONTEND=noninteractive apt-get remove -y --no-auto-remove "${retired_packages[@]}"
     fi
+}
 
+install_games() {
+    local package entry launcher gtk_games=false
+    local -a packages=()
     if [[ $games_profile == light ]]; then
         while read -r package; do
             [[ -z $package || $package == \#* ]] && continue
