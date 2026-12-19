@@ -17,36 +17,63 @@ grep -q 'typing_dialog.py' "$work/plan"
 grep -q 'UbuntuMono-Regular.ttf' "$work/plan"
 grep -q 'OpenSans-Regular.ttf' "$work/plan"
 grep -q 'fc-cache -f /usr/local/share/fonts/oppikone' "$work/plan"
-./install --dry-run --games=light --no-chess > "$work/games-light"
-./install --dry-run --games=none --no-chess > "$work/games-none"
-./install --dry-run --games=retro --no-chess > "$work/games-retro"
+./install --dry-run --games=light > "$work/games-light"
+./install --dry-run --games=none > "$work/games-none"
+./install --dry-run --games=retro > "$work/games-retro"
 ./install --dry-run --games=full --chess > "$work/games-full"
 grep -q 'apt-get install.*librsvg2-common' "$work/games-light"
-grep -q 'apt-get install.*aisleriot gnome-mines gnome-mahjongg xgalaga xscavenger xsok bomberclone amoebax alienblaster' "$work/games-light"
-! grep -Eq 'apt-get install.*(supertux|quadrapassel|lbreakouthd|gnuchess|xboard)' "$work/games-light"
-grep -q 'apt-get install.*pacman.c quadrapassel frozen-bubble lbreakouthd pingus' "$work/games-retro"
-grep -q 'install-alex4.sh' "$work/games-retro"
-! grep -Eq 'apt-get install.*(supertux|trophy|ri-li|xboard)' "$work/games-retro"
-! grep -Eq 'apt-get install.*(pacman4console|gnome-mines|gnome-mahjongg|aisleriot|supertux|xboard)' "$work/games-none"
-grep -q 'apt-get install.*pacman.c quadrapassel frozen-bubble lbreakouthd pingus supertux trophy ri-li xmoto gnuchess xboard' "$work/games-full"
-! grep -Eh 'apt-get install.*(pacman4console|vitetris|xblast-tnt)' "$work/games-light" "$work/games-retro" "$work/games-full"
+for plan in "$work/games-light" "$work/games-retro" "$work/games-full"; do
+    grep -q 'apt-get install.*aisleriot gnome-mines gnome-mahjongg $' "$plan"
+    if grep -Eq 'apt-get install.*(pacman|vitetris|quadrapassel|supertux|gnuchess|xboard|xblast|xgalaga|alex4)' "$plan"; then
+        exit 1
+    fi
+done
+if grep -Eq 'apt-get install.*(gnome-mines|gnome-mahjongg|aisleriot)' "$work/games-none"; then
+    exit 1
+fi
 grep -q 'rm -f.*xblast-tnt.desktop.*oppikone/games/xblast-tnt.desktop' "$work/games-light"
-grep -q 'alex4.desktop.*oppikone/games/' "$work/games-full"
-grep -q 'xgalaga-hyperspace.desktop.*oppikone/games/' "$work/games-light"
+grep -q 'rm -f.*xgalaga-hyperspace.desktop.*oppikone/games/xgalaga-hyperspace.desktop' "$work/games-light"
 grep -q 'launch-gtk-game' "$work/games-light"
 grep -q 'org.gnome.Mines.desktop' "$work/games-light"
-grep -q 'xboard.desktop' "$work/games-full"
 (
     source installer/modules/games.sh
     games_config="$work/games.conf"
     printf 'profile=full\nchess=true\n' > "$games_config"
-    games_profile= games_chess=
+    games_profile=
     resolve_games
-    [[ $games_profile == full && $games_chess == true ]]
-    games_profile=none games_chess=false
+    [[ $games_profile == light ]]
+    games_profile=none
     resolve_games
-    [[ $games_profile == none && $games_chess == false ]]
+    [[ $games_profile == none ]]
 )
+(
+    source installer/modules/games.sh
+    repo=$PWD
+    games_config="$work/games.conf"
+    games_profile=light
+    dry_run=true
+    dpkg-query() {
+        if [[ $# == 2 ]]; then
+            printf '%s\n' \
+                $'installed\taisleriot\tgames' \
+                $'installed\tgnome-mines\tgames' \
+                $'installed\tgnome-mahjongg\tgames' \
+                $'installed\tgnome-mahjongg-data\tgames' \
+                $'installed\txblast-tnt\tgames' \
+                $'installed\txblast-tnt-images\tgames' \
+                $'installed\talex4-data\tnon-free/misc' \
+                $'installed\tother-game\tcontrib/games' \
+                $'config-files\tvitetris\tgames' \
+                $'installed\ttuxpaint\tgraphics' \
+                $'installed\tpython3-pygame\tpython'
+        else
+            printf 'installed'
+        fi
+    }
+    run() { printf '%s ' "$@"; printf '\n'; }
+    install_games
+) > "$work/games-removal"
+grep -q 'apt-get remove -y --no-auto-remove xblast-tnt xblast-tnt-images alex4-data other-game $' "$work/games-removal"
 
 ./install.sh --local --dry-run --update > "$work/local-plan"
 ! grep -q 'Lataa GitHubin master-haara' "$work/local-plan"

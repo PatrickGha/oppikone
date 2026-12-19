@@ -168,6 +168,12 @@ class DesktopDefaultsTest(unittest.TestCase):
                 self.assertIn("Miinaharava updated", mines.read_text())
                 self.assertTrue((folder / "xgalaga.desktop").is_file())
                 self.assertEqual(len(list(folder.glob("*org.gnome.Mahjongg.desktop"))), 2)
+                # Retired games disappear from the folder and the desktop root.
+                (desktop / "xgalaga.desktop").write_bytes((games / "xgalaga.desktop").read_bytes())
+                (games / "xgalaga.desktop").unlink()
+                desktop_defaults.sync_game_shortcuts(home)
+                self.assertFalse((folder / "xgalaga.desktop").exists())
+                self.assertFalse((desktop / "xgalaga.desktop").exists())
 
     def test_removal_preserves_unrelated_entry_with_same_name(self):
         with tempfile.TemporaryDirectory() as temporary:

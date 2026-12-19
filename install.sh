@@ -7,12 +7,11 @@ dry_run=false
 mode=install
 reset_user=
 games_profile=
-games_chess=
 
 usage() {
     cat <<'HELP'
 Käyttö: ./install.sh [--dry-run] [--local] [--update | --reset-progress USER]
-       ./install.sh [--games=none|light|retro|full] [--chess|--no-chess]
+       ./install.sh [--games=none|light]
        ./install.sh --help
 
 Asenna tai päivitä Oppikone Debian 13:ssa.
@@ -20,8 +19,7 @@ Asenna tai päivitä Oppikone Debian 13:ssa.
 --update               Päivitä olemassa oleva asennus tästä lähdekoodista.
 --local                Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
 --reset-progress USER  Varmuuskopioi tietokanta ja nollaa vain käyttäjän USER edistyminen.
---games=none|light|retro|full  Valitse pelipaketti (oletus light, valinta säilyy).
---chess / --no-chess    Valitse valinnainen shakki.
+--games=none|light     Ohita pelien asennus tai asenna kolme peruspeliä (oletus light).
 HELP
 }
 
@@ -29,10 +27,11 @@ while (($#)); do
     case "$1" in
         --dry-run) dry_run=true ;;
         --local) ;;
-        --games=none|--games=light|--games=retro|--games=full) games_profile=${1#*=} ;;
+        --games=none|--games=light) games_profile=${1#*=} ;;
+        # Older update commands continue to select the remaining three games.
+        --games=retro|--games=full) games_profile=light ;;
         --no-games) games_profile=none ;;
-        --chess) games_chess=true ;;
-        --no-chess) games_chess=false ;;
+        --chess|--no-chess) ;;
         --update)
             [[ $mode == install ]] || { usage >&2; exit 2; }
             mode=update

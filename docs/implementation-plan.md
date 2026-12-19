@@ -12,12 +12,8 @@ The tracked manifests install LXQt core with Openbox, LightDM and its GTK
 greeter, Breeze icons, LXQt power management, UPower and brightnessctl. The
 desktop has Firefox ESR with its Finnish language pack. The offline selection
 includes FeatherPad, QTerminal, nano, Tux Paint and the Finnish offline Python
-trainer Koodipaja. The optional games module installs the light Debian retro
-graphical collection by default, including Aisleriot, GNOME Mines, GNOME Mahjongg,
-XGalaga, XScavenger, XSok, Bomberclone, Amoebax and AlienBlaster.
-The optional retro and larger graphics-sensitive collections include the other
-games, while offline GNU Chess with XBoard remains an explicit option. See the
-README for package choices and measured disk size. [Debian game packages](https://packages.debian.org/trixie/games/)
+trainer Koodipaja. The games module installs Aisleriot, GNOME Mines and GNOME
+Mahjongg by default. Updates remove the retired game packages and their shortcuts.
 
 Apply the Leech LXQt theme, visible menu button, BlueFeathers wallpaper and
 desktop application shortcuts before each account's first LXQt session after

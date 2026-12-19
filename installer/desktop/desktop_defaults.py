@@ -245,6 +245,10 @@ def sync_game_shortcuts(home):
         for shortcut in folder.glob("*.desktop"):
             if shortcut.name not in expected and managed_game(shortcut):
                 shortcut.unlink()
+    # Older installs may also have managed shortcuts directly on the desktop.
+    for shortcut in desktop.glob("*.desktop"):
+        if managed_game(shortcut) and shortcut.name not in {source.name for source in sources}:
+            shortcut.unlink()
     trust_shortcuts(desktop)
 
 

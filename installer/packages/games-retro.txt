@@ -1,6 +1,0 @@
-# Optional graphical retro games, pending physical HP Stream checks.
-pacman.c
-quadrapassel
-frozen-bubble
-lbreakouthd
-pingus

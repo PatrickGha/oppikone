@@ -83,41 +83,20 @@ personal desktop customization.
 To choose the DarkStreaks wallpaper, open desktop preferences and select
 `/usr/local/share/oppikone/wallpapers/DarkStreaks.png`.
 
-## Offline retro games
+## Offline games
 
-The optional games module installs Debian packages with `--no-install-recommends`.
-Finnish launchers appear under **Pelit** in LXQt and together in the **Pelit**
-folder on each user's desktop after login. The installer marks each supplied
-shortcut executable and trusted through GVFS. The selected collection and chess
-preference are saved in `/etc/oppikone/games.conf` and respected by updates.
+The games module installs Pasianssi (Aisleriot), Miinaharava (GNOME Mines) and
+Mahjong (GNOME Mahjongg) with `--no-install-recommends`. Finnish launchers
+appear under **Pelit** in LXQt and together in the **Pelit** folder on each
+user's desktop after login. The installer marks each supplied shortcut executable
+and trusted through GVFS.
 
-| Installer choice | Included games |
-| --- | --- |
-| `sudo ./install` (light, on a fresh install) | Pasianssi, Miinaharava, Mahjong, XGalaga, XScavenger, XSok, Bomberclone, Amoebax and AlienBlaster |
-| `sudo ./install --games=retro` | Light collection plus pacman.c, Quadrapassel, Frozen Bubble, LBreakoutHD, Pingus and Alex4 |
-| `sudo ./install --games=full` | Retro collection plus SuperTux, Trophy, Ri-li and X-Moto |
-| `sudo ./install --games=none` | Skip installing game packages |
-| `sudo ./install --chess` | Enable optional GNU Chess with XBoard |
-| `sudo ./install --no-chess` | Skip installing the optional chess packages |
-
-The collections contain graphical games. Older terminal-game packages already
-installed by Debian remain available separately. The optional profiles contain
-the graphics-sensitive and larger games pending performance verification on the
-physical HP Stream.
-
-On the existing Debian 13 development VM, APT estimated additional installed
-space, including shared dependencies, of approximately 43 MiB for light,
-124 MiB for retro and 670 MiB for full. Adding chess to full brings the
-estimate to 675 MiB. These estimates include the SVG repair and the Alex4 data
-packaging dependencies where applicable.
-
-Alex4 is supplied by the official Debian `contrib` archive. The retro and full
-install profiles retrieve its upstream freeware data archive during installation,
-verify its SHA-256 checksum and produce the local `alex4-data` package using
-Debian's game-data-packager. The temporary APT source configuration preserves
-the system's existing repository configuration. The other games install
-directly from Debian main. See https://packages.debian.org/trixie/alex4 and
-https://wiki.debian.org/Games/GameDataPackager.
+Running `sudo ./install` on an existing installation removes the other game
+packages and their launcher overrides. The Pelit folder is synchronized at the
+next login. Use `sudo ./install --games=none` to skip installing the three
+remaining games. The selected preference is saved in `/etc/oppikone/games.conf`
+and respected by updates. Older retro and full selections now use the same
+three-game collection.
 
 The installer explicitly includes the Debian SVG loader `librsvg2-common`
 (0.4 MiB) to repair Mines and Mahjong graphics. Their launchers use Cairo for

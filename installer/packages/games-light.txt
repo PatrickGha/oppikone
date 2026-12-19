@@ -1,10 +1,4 @@
-# Small offline X11 games and the existing family board/card games.
+# Offline board and card games.
 aisleriot
 gnome-mines
 gnome-mahjongg
-xgalaga
-xscavenger
-xsok
-bomberclone
-amoebax
-alienblaster

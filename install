@@ -14,13 +14,12 @@ usage() {
     cat <<'HELP'
 Käyttö: sudo ./install [--update | --dry-run | --local | --download]
        sudo ./install --reset-progress USER
-       sudo ./install [--games=none|light|retro|full] [--chess|--no-chess]
+       sudo ./install [--games=none|light]
 
 Asenna tai päivitä Oppikone tästä hakemistosta.
 --local     Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
 --download  Lataa uusin versio GitHubista ennen asennusta.
---games=none|light|retro|full  Valitse pelipaketti (oletus light, valinta säilyy).
---chess / --no-chess    Valitse valinnainen shakki.
+--games=none|light     Ohita pelien asennus tai asenna kolme peruspeliä (oletus light).
 HELP
 }
 
