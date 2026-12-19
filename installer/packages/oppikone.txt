@@ -8,3 +8,4 @@ pkexec
 polkitd
 git
 openssh-client
+fontconfig

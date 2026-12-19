@@ -11,6 +11,7 @@ from service import SOCKET_PATH
 from typing_keyboard import TypingKeyboard
 
 LABELS = {"words": "Sanat", "sentences": "Lauseet"}
+KEYBOARD_LABELS = {"fi": "Suomi (QWERTY)", "us": "Englanti – Yhdysvallat (QWERTY)"}
 
 
 def request(action, **fields):
@@ -56,9 +57,9 @@ class App:
         root.minsize(560, 360)
         load_theme(root)
         self.apply_theme()
-        self.typing_font = font.Font(root=root, family=font.nametofont("TkFixedFont").actual("family"), size=18)
+        self.typing_font = font.Font(root=root, family=font.nametofont("TkFixedFont").actual("family"), size=20)
 
-        frame = ttk.Frame(root, padding=12)
+        frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
         bar = ttk.Frame(frame)
         bar.pack(fill="x", pady=(0, 5))
@@ -74,11 +75,12 @@ class App:
         footer.pack(fill="x", side="bottom")
         ttk.Button(footer, text="⚙", style="Settings.TButton", width=2,
                    command=self.show_settings).pack(side="right", anchor="s")
-        self.keyboard = TypingKeyboard(frame, self.colors, self.preferences["theme"])
+        self.keyboard = TypingKeyboard(frame, self.colors, self.preferences["theme"], self.preferences["layout"])
         self.keyboard.pack(side="bottom", fill="x", pady=(6, 2))
         self.keyboard.bind("<Button-1>", lambda event: self.view.focus_set())
         self.view = tk.Text(frame, height=3, width=40, wrap="word", font=self.typing_font,
-                            state="disabled", cursor="arrow", takefocus=True)
+                            state="disabled", cursor="arrow", takefocus=True,
+                            padx=12, pady=14, spacing1=5, spacing3=5)
         self.view.pack(fill="both", expand=True)
         self.view.bind("<KeyPress>", self.on_key)
         self.view.bind("<KeyRelease>", self.on_release)
@@ -99,12 +101,13 @@ class App:
         colors = dict(zip(values[::2], values[1::2], strict=True))
         self.colors = colors
         if hasattr(self, "view"):
-            self.view.configure(background=colors["text"], foreground=colors["fg"],
+            self.view.configure(background=colors["bg"], foreground=colors["fg"],
                                 insertbackground=colors["fg"], selectbackground=colors["selection"],
                                 selectforeground="#ffffff")
             self.view.tag_configure("correct", foreground=colors["success"])
-            wrong = "#f5d65b" if self.preferences["theme"] == "dark" else "#956900"
-            self.view.tag_configure("wrong", foreground=wrong)
+            self.view.tag_configure("wrong", foreground=colors["wrong"])
+            self.view.tag_configure("current", underline=True)
+            self.keyboard.set_layout(self.preferences["layout"])
             self.keyboard.set_palette(colors, self.preferences["theme"])
 
     def resize(self, event):
@@ -159,7 +162,10 @@ class App:
             tag = "correct" if expected == typed else "wrong"
             visible = "␣" if tag == "wrong" and typed == " " else typed
             self.view.insert("end", visible, tag)
-        self.view.insert("end", self.target[len(self.typed):])
+        remaining = self.target[len(self.typed):]
+        if remaining:
+            self.view.insert("end", remaining[0], "current")
+            self.view.insert("end", remaining[1:])
         self.view.configure(state="disabled")
 
     def clear_entry(self):
@@ -255,6 +261,7 @@ class App:
         body = ttk.Frame(window, padding=18)
         body.pack(fill="both", expand=True)
         mode = tk.StringVar(value=self.preferences["mode"])
+        layout = tk.StringVar(value=self.preferences["layout"])
         target = tk.StringVar(value=self.preferences["target_wpm"])
         reset = tk.StringVar(value=self.preferences["reset_seconds"])
         punctuation = tk.BooleanVar(value=self.preferences["punctuation"])
@@ -271,11 +278,15 @@ class App:
         ttk.Spinbox(body, from_=0, to=600, textvariable=reset, width=7).grid(row=4, column=1, padx=8)
         ttk.Checkbutton(body, text="Välimerkit", variable=punctuation).grid(row=5, column=0, columnspan=2, sticky="w")
         ttk.Checkbutton(body, text="Isot kirjaimet", variable=capitals).grid(row=6, column=0, columnspan=2, sticky="w")
-        ttk.Label(body, text="Ulkoasu", font="TkHeadingFont").grid(row=7, column=0, sticky="w", pady=(12, 4))
-        ttk.Radiobutton(body, text="Tumma", variable=theme, value="dark").grid(row=8, column=0, sticky="w")
-        ttk.Radiobutton(body, text="Vaalea", variable=theme, value="light").grid(row=9, column=0, sticky="w")
+        ttk.Label(body, text="Näppäimistö ja harjoituskieli", font="TkHeadingFont").grid(row=7, column=0, columnspan=2, sticky="w", pady=(12, 4))
+        for row, (value, label) in enumerate(KEYBOARD_LABELS.items(), start=8):
+            ttk.Radiobutton(body, text=label, variable=layout, value=value).grid(row=row, column=0, columnspan=2, sticky="w")
+        ttk.Label(body, text="Valitse sama asettelu kuin järjestelmässä.", style="Muted.TLabel").grid(row=10, column=0, columnspan=2, sticky="w")
+        ttk.Label(body, text="Ulkoasu", font="TkHeadingFont").grid(row=11, column=0, sticky="w", pady=(12, 4))
+        ttk.Radiobutton(body, text="Tumma", variable=theme, value="dark").grid(row=12, column=0, sticky="w")
+        ttk.Radiobutton(body, text="Vaalea", variable=theme, value="light").grid(row=13, column=0, sticky="w")
         if self.role == "parent":
-            ttk.Checkbutton(body, text="Avaa Kisakirjoittaja lasten kirjautuessa", variable=autostart).grid(row=10, column=0, columnspan=2, sticky="w", pady=(10, 0))
+            ttk.Checkbutton(body, text="Avaa Kisakirjoittaja lasten kirjautuessa", variable=autostart).grid(row=14, column=0, columnspan=2, sticky="w", pady=(10, 0))
 
         def dismiss():
             self.settings_window = None
@@ -289,14 +300,14 @@ class App:
             try:
                 updated = request("typing-settings", target_wpm=int(target.get()), reset_seconds=int(reset.get()),
                                   punctuation=punctuation.get(), capitals=capitals.get(), theme=theme.get(),
-                                  mode=mode.get())
+                                  mode=mode.get(), layout=layout.get())
                 if self.role == "parent" and autostart.get() != self.autostart:
                     request("settings", enabled=autostart.get())
                     self.autostart = autostart.get()
             except ValueError as error:
                 messagebox.showerror("Asetukset", str(error), parent=window)
                 return
-            changes_prompt = any(updated[key] != self.preferences[key] for key in ("punctuation", "capitals", "mode"))
+            changes_prompt = any(updated[key] != self.preferences[key] for key in ("punctuation", "capitals", "mode", "layout"))
             self.preferences = updated
             self.apply_theme()
             self.goal.configure(text=f"Tavoite {updated['target_wpm']} sanaa/min")
@@ -304,7 +315,7 @@ class App:
             if changes_prompt:
                 self.begin(updated["mode"])
 
-        ttk.Button(body, text="Tallenna", style="Accent.TButton", command=save).grid(row=11, column=0, columnspan=2, sticky="ew", pady=(14, 0))
+        ttk.Button(body, text="Tallenna", style="Accent.TButton", command=save).grid(row=15, column=0, columnspan=2, sticky="ew", pady=(14, 0))
         window.protocol("WM_DELETE_WINDOW", dismiss)
         window.grab_set()
 

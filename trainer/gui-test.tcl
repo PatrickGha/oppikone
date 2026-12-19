@@ -7,7 +7,7 @@ proc assert {condition message} {
     if {![uplevel 1 [list expr $condition]]} {error $message}
 }
 assert {$current == 101001} "First exercise was not selected"
-assert {[$editor cget -background] eq "#111820"} "Dark editor theme missing"
+assert {[$editor cget -background] eq "#2e2e2e"} "Dark editor theme missing"
 assert {[lindex [$editor cget -tabs] 0] == [font measure TkFixedFont "0000"]} "Editor tab width is not four characters"
 assert {[winfo manager .panes.task.content.hint] eq ""} "Hint visible by default"
 assert {[string match "Osa 1*" $sectionLabel]} "Course section missing"
@@ -55,7 +55,7 @@ showSettings
 .settings.body.theme_light invoke
 .settings.body.save invoke
 assert {[$editor get 1.0 end-1c] eq ""} "Hard mode supplied starter code"
-assert {[$editor cget -background] eq "#ffffff"} "Light theme missing"
+assert {[$editor cget -background] eq "#faf7f7"} "Light theme missing"
 after 0 {.assistwarning.body.today invoke}
 toggleHint
 assert {[winfo manager .panes.task.content.hint] eq "pack"} "Hint did not open"
@@ -85,7 +85,7 @@ showSettings
 .settings.body.theme_dark invoke
 .settings.body.mode_normal invoke
 .settings.body.save invoke
-assert {[$editor cget -background] eq "#111820" && [$editor get 1.0 end-1c] ne ""} "Normal/dark settings not applied"
+assert {[$editor cget -background] eq "#2e2e2e" && [$editor get 1.0 end-1c] ne ""} "Normal/dark settings not applied"
 after 0 {.assistwarning.body.never invoke}
 toggleHint
 assert {[string match *warning|never* [exec $engine settings]]} "Permanent suppression not saved"

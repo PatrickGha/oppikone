@@ -17,14 +17,14 @@ SOCKET_PATH = "/run/oppikone/practice.sock"
 MAX_REQUEST = 16384
 WRITING_MODES = ("words", "sentences")
 DEFAULT_TYPING = {"target_wpm": 20, "reset_seconds": 15, "punctuation": True,
-                  "capitals": True, "theme": "dark", "mode": "words"}
+                  "capitals": True, "theme": "dark", "mode": "words", "layout": "fi"}
 
 
 def typing_preferences(db, username):
-    row = db.execute("SELECT target_wpm, reset_seconds, punctuation, capitals, theme, mode FROM typing_preferences WHERE username=?", (username,)).fetchone()
+    row = db.execute("SELECT target_wpm, reset_seconds, punctuation, capitals, theme, mode, layout FROM typing_preferences WHERE username=?", (username,)).fetchone()
     if row is None:
         return DEFAULT_TYPING.copy()
-    return dict(zip(DEFAULT_TYPING, (row[0], row[1], bool(row[2]), bool(row[3]), row[4], row[5])))
+    return dict(zip(DEFAULT_TYPING, (row[0], row[1], bool(row[2]), bool(row[3]), row[4], row[5], row[6])))
 
 
 def save_typing_preferences(db, username, message):
@@ -33,18 +33,20 @@ def save_typing_preferences(db, username, message):
     punctuation = message.get("punctuation")
     capitals = message.get("capitals")
     theme = message.get("theme")
-    mode = message.get("mode", typing_preferences(db, username)["mode"])
+    previous = typing_preferences(db, username)
+    mode = message.get("mode", previous["mode"])
+    layout = message.get("layout", previous["layout"])
     if (type(target) is not int or not 1 <= target <= 300 or
             type(reset) is not int or not 0 <= reset <= 600 or
             type(punctuation) is not bool or type(capitals) is not bool or
-            theme not in ("dark", "light") or mode not in WRITING_MODES):
+            theme not in ("dark", "light") or mode not in WRITING_MODES or layout not in ("fi", "us")):
         raise ValueError("Virheelliset kirjoitusasetukset.")
-    db.execute("""INSERT INTO typing_preferences(username, target_wpm, reset_seconds, punctuation, capitals, theme, mode)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+    db.execute("""INSERT INTO typing_preferences(username, target_wpm, reset_seconds, punctuation, capitals, theme, mode, layout)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(username) DO UPDATE SET target_wpm=excluded.target_wpm,
         reset_seconds=excluded.reset_seconds, punctuation=excluded.punctuation,
-        capitals=excluded.capitals, theme=excluded.theme, mode=excluded.mode""",
-        (username, target, reset, punctuation, capitals, theme, mode))
+        capitals=excluded.capitals, theme=excluded.theme, mode=excluded.mode, layout=excluded.layout""",
+        (username, target, reset, punctuation, capitals, theme, mode, layout))
     return typing_preferences(db, username)
 
 
@@ -110,17 +112,18 @@ class Practice:
         if mode not in WRITING_MODES:
             raise ValueError("Tuntematon harjoitus.")
         preferences = typing_preferences(db, username)
-        previous = self.previous_prompts.get((username, mode))
+        layout = preferences["layout"]
+        previous = self.previous_prompts.get((username, mode, layout))
         if mode == "words":
-            words = self.rng.sample(lessons.WORDS, k=5)
+            words = self.rng.sample(lessons.WORDS if layout == "fi" else lessons.ENGLISH_WORDS, k=5)
             target = " ".join(words)
             if target == previous:
                 target = " ".join(words[1:] + words[:1])
         else:
             targets = [lessons.format_typing_prompt(text, preferences["punctuation"], preferences["capitals"])
-                       for text in lessons.SENTENCES]
+                       for text in (lessons.SENTENCES if layout == "fi" else lessons.ENGLISH_SENTENCES)]
             target = self.rng.choice([text for text in targets if text != previous] or targets)
-        self.previous_prompts[username, mode] = target
+        self.previous_prompts[username, mode, layout] = target
         self.pending[username] = (mode, target, self.clock())
         return {"prompt": target}
 

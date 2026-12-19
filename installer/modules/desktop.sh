@@ -27,6 +27,10 @@ configure_desktop() {
 }
 
 install_learning_desktop() {
+    local font_destination=/usr/local/share/fonts/oppikone
+    run install -d -m 0755 "$font_destination"
+    run install -m 0644 "$repo"/installer/fonts/{*.ttf,*.txt,README.md} "$font_destination/"
+    run fc-cache -f "$font_destination"
     run bash "$repo/trainer/build.sh" /usr/local/lib/oppikone/trainer
     run install -m 0644 "$repo/installer/desktop/koodipaja.desktop" /usr/local/share/applications/
     local destination=/usr/local/share/oppikone/wallpapers

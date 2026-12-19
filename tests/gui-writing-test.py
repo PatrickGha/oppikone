@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as temporary:
     writing = app.App(root, app.request("status"))
     root.update()
     assert root.title() == "Kisakirjoittaja"
-    assert writing.view.cget("background") == "#111820"
+    assert writing.view.cget("background") == "#333333"
     target = writing.target
     assert writing.view.get("1.0", "end-1c") == target
     assert expected_keys("Ä") == {"ä", "Shift_L"}
@@ -84,16 +84,21 @@ with tempfile.TemporaryDirectory() as temporary:
     for widget in body.winfo_children():
         if isinstance(widget, ttk.Checkbutton):
             widget.invoke()
-        if isinstance(widget, ttk.Radiobutton) and widget.cget("value") in ("light", "sentences"):
+        if isinstance(widget, ttk.Radiobutton) and widget.cget("value") in ("light", "sentences", "us"):
             widget.invoke()
         if isinstance(widget, ttk.Button) and widget.cget("text") == "Tallenna":
             widget.invoke()
-    assert writing.view.cget("background") == "#ffffff"
+    assert writing.view.cget("background") == "#f4f0f0"
     assert app.request("status")["typing"] == {
         "target_wpm": 30, "reset_seconds": 0, "punctuation": False,
-        "capitals": False, "theme": "light", "mode": "sentences",
+        "capitals": False, "theme": "light", "mode": "sentences", "layout": "us",
     }
     assert writing.mode == "sentences"
+    assert writing.keyboard.layout == "us" and "ä" not in writing.keyboard.rectangles
+    assert expected_keys("@", "us") == {"2", "Shift_R"}
+    assert expected_keys("?", "us") == {"/", "Shift_L"}
+    assert expected_keys("@", "fi") == {"2", "ISO_Level3_Shift"}
+    assert writing.target.isascii()
     target = writing.target
     assert target == target.lower() and "." not in target
     for char in target:

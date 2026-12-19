@@ -85,19 +85,24 @@ To choose the DarkStreaks wallpaper, open desktop preferences and select
 
 Open Kisakirjoittaja from the LXQt menu or desktop shortcut. It opens
 automatically for child profiles when enabled by a parent in settings.
-The app offers Finnish word and sentence typing practice in one interactive
-text view. Correct characters turn green, errors appear in yellow, and
+The app offers Finnish and American English word and sentence typing practice
+in one interactive text view. Correct characters turn green, errors appear in yellow, and
 Backspace restores the expected character. Reaching the final character
 records accuracy and five-character words per minute, then opens the next
 exercise automatically. Timing starts at the first keystroke.
-A scalable Finnish keyboard displays pressed keys, finger colors and a
-next-key hint after 3.5 seconds of inactivity.
+The scalable keyboard displays pressed keys, finger colors and a next-key hint
+after 3.5 seconds of inactivity. Select the basic Finnish or US QWERTY layout
+and corresponding practice language in settings. Match the operating
+system keyboard layout to the selected keyboard.
 The bottom-right settings cog provides word/sentence selection, a target speed,
 an inactivity reset
 interval (default 15 seconds, 0 disables it), capitalization and punctuation
 preferences, and light/dark appearance. Settings are saved per profile. A
 pause after typing starts clears the entry and presents the same text again.
-Kisakirjoittaja and Koodipaja use the same Tk theme styles and colors.
+Kisakirjoittaja and Koodipaja use shared Keybr-inspired light and dark palettes,
+Open Sans for the interface, and Ubuntu Mono for typing and code. The installer
+installs the bundled fonts system-wide. See `installer/fonts/README.md` for
+font sources and licenses.
 
 Koodipaja provides offline Finnish Python programming lessons from beginner
 to advanced topics, including spaced repetition.

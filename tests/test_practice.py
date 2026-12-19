@@ -52,7 +52,7 @@ class PracticeTest(unittest.TestCase):
         settings = self.call("lapsi1", "status")["typing"]
         self.assertEqual(settings["reset_seconds"], 15)
         preferences = {"target_wpm": 25, "reset_seconds": 10,
-                       "punctuation": False, "capitals": False, "theme": "light", "mode": "sentences"}
+                       "punctuation": False, "capitals": False, "theme": "light", "mode": "sentences", "layout": "fi"}
         self.assertEqual(self.call("lapsi1", "typing-settings", **preferences), preferences)
         self.assertNotEqual(self.call("lapsi2", "status")["typing"], preferences)
         self.practice = Practice(self.path, random.Random(12), lambda: self.now)
@@ -80,6 +80,22 @@ class PracticeTest(unittest.TestCase):
         progress.initialize(self.path, PROFILES)
         self.assertEqual(self.call("lapsi1", "status")["typing"]["mode"], "words")
         self.assertEqual(self.call("lapsi1", "status")["typing"]["target_wpm"], 35)
+
+    def test_basic_keyboard_layouts_and_upgrade(self):
+        preferences = self.call("lapsi1", "status")["typing"]
+        self.assertEqual(preferences["layout"], "fi")
+        self.call("lapsi1", "typing-settings", **{**preferences, "layout": "us"})
+        for mode in ("words", "sentences"):
+            prompt = self.call("lapsi1", "begin", mode=mode)["prompt"]
+            self.assertTrue(prompt.isascii())
+        self.assertEqual(self.call("lapsi1", "status")["typing"]["layout"], "us")
+        with self.assertRaises(ValueError):
+            self.call("lapsi1", "typing-settings", **{**preferences, "layout": "dvorak"})
+        with progress.database(self.path, "rw") as db:
+            db.execute("ALTER TABLE typing_preferences DROP COLUMN layout")
+            db.execute("PRAGMA user_version=5")
+        progress.initialize(self.path, PROFILES)
+        self.assertEqual(self.call("lapsi1", "status")["typing"], preferences)
 
     def test_only_word_and_sentence_practice_is_available(self):
         for mode in ("letters", "terminal", "creative", "bonus"):

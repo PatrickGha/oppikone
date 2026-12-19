@@ -1,4 +1,4 @@
-"""Resizable Finnish keyboard with finger colors and typing feedback."""
+"""Resizable standard Finnish and US keyboards with finger colors."""
 
 from dataclasses import dataclass
 import tkinter as tk
@@ -54,18 +54,40 @@ KEY_ROWS = (
      Key("ISO_Level3_Shift", "AltGr", "thumb", 1.3, "right"),
      Key("Control_R", "Ctrl", "pinky", 1.5, "right")),
 )
-KEYS = {key.id: key for row in KEY_ROWS for key in row}
-CHAR_KEYS = {char: key for key in KEYS.values() for char in (key.char, key.shifted, key.altgr) if char}
+# US ANSI layout uses the same QWERTY letter rows, with different punctuation
+# and a horizontal Enter key instead of the two-row Finnish Enter key.
+US_KEY_ROWS = (
+    (symbol("`", "~", "pinky", "left"), symbol("1", "!", "pinky", "left"),
+     symbol("2", "@", "ring", "left"), symbol("3", "#", "middle", "left"),
+     symbol("4", "$", "index", "left"), symbol("5", "%", "index", "left"),
+     symbol("6", "^", "index", "right"), symbol("7", "&", "index", "right"),
+     symbol("8", "*", "middle", "right"), symbol("9", "(", "ring", "right"),
+     symbol("0", ")", "pinky", "right"), symbol("-", "_", "pinky", "right"),
+     symbol("=", "+", "pinky", "right"), KEY_ROWS[0][-1]),
+    (*KEY_ROWS[1][:11], symbol("[", "{", "pinky", "right"),
+     symbol("]", "}", "pinky", "right"), Key("\\", "\\", "pinky", 1.5, "right", "\\", "|")),
+    (*KEY_ROWS[2][:10], symbol(";", ":", "pinky", "right"),
+     symbol("'", '"', "pinky", "right"), Key("Return", "↵", "pinky", 2.25, "right")),
+    (Key("Shift_L", "Shift", "pinky", 2.25), *KEY_ROWS[3][2:9],
+     symbol(",", "<", "middle", "right"), symbol(".", ">", "ring", "right"),
+     symbol("/", "?", "pinky", "right"), KEY_ROWS[3][-1]),
+    (*KEY_ROWS[4][:3], Key("Alt_R", "Alt", "thumb", 1.3, "right"), KEY_ROWS[4][-1]),
+)
+LAYOUTS = {"fi": KEY_ROWS, "us": US_KEY_ROWS}
+KEYS = {layout: {key.id: key for row in rows for key in row} for layout, rows in LAYOUTS.items()}
+CHAR_KEYS = {layout: {char: key for key in keys.values()
+                      for char in (key.char, key.shifted, key.altgr) if char}
+             for layout, keys in KEYS.items()}
 FINGERS = (("pinky", "Pikkusormi"), ("ring", "Nimetön"), ("middle", "Keskisormi"),
-           ("index", "Etusormi"), ("thumb", "Peukalo"))
+           ("left-index", "V. etusormi"), ("right-index", "O. etusormi"), ("thumb", "Peukalo"))
 FINGER_COLORS = {
-    "dark": ("#594776", "#375a7b", "#326766", "#456746", "#4d5867"),
-    "light": ("#e2d4ef", "#cfe2f3", "#cce8e5", "#d9ead4", "#e0e5ec"),
+    "dark": ("#606f58", "#707239", "#967830", "#5b6d66", "#835c67", "#84514a"),
+    "light": ("#8ec07c", "#b8bb26", "#fabd2f", "#83a698", "#d3869b", "#d66354"),
 }
 
 
-def expected_keys(char):
-    key = CHAR_KEYS.get(char)
+def expected_keys(char, layout="fi"):
+    key = CHAR_KEYS[layout].get(char)
     if key is None:
         return set()
     result = {key.id}
@@ -76,21 +98,24 @@ def expected_keys(char):
     return result
 
 
-def event_key(event):
+def event_key(event, layout="fi"):
     # Key releases can have an empty char, so use the keysym as a fallback.
-    if event.keysym in KEYS:
+    keys = KEYS[layout]
+    if event.keysym in keys:
         return event.keysym
-    key = CHAR_KEYS.get(event.char)
+    key = CHAR_KEYS[layout].get(event.char)
     if key is not None:
         return key.id
     aliases = {"adiaeresis": "ä", "Adiaeresis": "ä", "odiaeresis": "ö",
                "Odiaeresis": "ö", "aring": "å", "Aring": "å", "Alt_R": "ISO_Level3_Shift"}
-    return aliases.get(event.keysym, event.keysym.lower() if event.keysym.lower() in KEYS else None)
+    name = aliases.get(event.keysym, event.keysym.lower())
+    return name if name in keys else None
 
 
 class TypingKeyboard(tk.Canvas):
-    def __init__(self, parent, colors, theme):
+    def __init__(self, parent, colors, theme, layout="fi"):
         super().__init__(parent, height=180, highlightthickness=0, borderwidth=0, takefocus=False)
+        self.layout = layout
         self.pressed = set()
         self.hinted = set()
         self.release_timers = {}
@@ -103,30 +128,41 @@ class TypingKeyboard(tk.Canvas):
     def set_palette(self, colors, theme):
         self.colors = colors
         self.finger_colors = dict(zip((finger for finger, _ in FINGERS), FINGER_COLORS[theme]))
+        self.key_foreground = "#ffffff" if theme == "dark" else "#282640"
+        self.pressed_fill = "#354f68" if theme == "dark" else "#b5d5ef"
         self.configure(background=colors["bg"])
         self.redraw()
 
+    def set_layout(self, layout):
+        if layout == self.layout:
+            return
+        self.clear_pressed()
+        self.hinted.clear()
+        self.layout = layout
+        self.redraw()
+
     def key_style(self, key):
-        fill = self.finger_colors[key.finger]
+        finger = f"{key.hand}-index" if key.finger == "index" else key.finger
+        fill = self.finger_colors[finger]
         if key.id in self.pressed:
-            return {"fill": self.colors["selection"], "outline": self.colors["fg"], "width": 3}
+            return {"fill": self.pressed_fill, "outline": self.colors["fg"], "width": 3}
         if key.id in self.hinted:
-            return {"fill": fill, "outline": self.colors["success"], "width": 3}
+            return {"fill": fill, "outline": "#4ba0f2", "width": 3}
         return {"fill": fill, "outline": self.colors["border"], "width": 1}
 
     def update_keys(self, ids):
         for id in ids:
             if id in self.rectangles:
                 for rectangle in self.rectangles[id]:
-                    self.itemconfigure(rectangle, **self.key_style(KEYS[id]))
+                    self.itemconfigure(rectangle, **self.key_style(KEYS[self.layout][id]))
 
     def hint(self, char=None):
         previous = self.hinted
-        self.hinted = expected_keys(char)
+        self.hinted = expected_keys(char, self.layout)
         self.update_keys(previous | self.hinted)
 
     def press(self, event):
-        id = event_key(event)
+        id = event_key(event, self.layout)
         if id is None:
             return
         self.physical_keys[event.keycode] = id
@@ -137,7 +173,7 @@ class TypingKeyboard(tk.Canvas):
         self.update_keys({id})
 
     def release(self, event):
-        id = self.physical_keys.pop(event.keycode, None) or event_key(event)
+        id = self.physical_keys.pop(event.keycode, None) or event_key(event, self.layout)
         if id is None or id not in self.pressed:
             return
         previous = self.release_timers.pop(id, None)
@@ -165,13 +201,14 @@ class TypingKeyboard(tk.Canvas):
         width, height = self.winfo_width(), self.winfo_height()
         if width < 10 or height < 10:
             return
-        max_row = max(sum(key.width for key in row) for row in KEY_ROWS)
+        rows = LAYOUTS[self.layout]
+        max_row = max(sum(key.width for key in row) for row in rows)
         unit = min((width - 10) / max_row, (height - 8) / 5.75)
         gap = max(2, unit * .075)
         key_font = (self.font_family, -max(9, round(unit * .37)), "bold")
         small_font = (self.font_family, -max(8, round(unit * .23)))
         top = (height - unit * 5.75) / 2
-        for row_number, row in enumerate(KEY_ROWS):
+        for row_number, row in enumerate(rows):
             x = (width - unit * sum(key.width for key in row)) / 2
             y = top + row_number * unit
             for key in row:
@@ -181,13 +218,13 @@ class TypingKeyboard(tk.Canvas):
                                              **self.key_style(key))
                 self.rectangles.setdefault(key.id, []).append(rect)
                 self.create_text((x + right) / 2, y + unit * .56, text=key.label,
-                                 fill=self.colors["fg"], font=key_font)
+                                 fill=self.key_foreground, font=key_font)
                 if key.shifted and not key.char.isalpha():
                     self.create_text(right - gap - 3, y + gap + 2, anchor="ne",
-                                     text=key.shifted, fill=self.colors["fg"], font=small_font)
+                                     text=key.shifted, fill=self.key_foreground, font=small_font)
                 if key.altgr:
                     self.create_text(right - gap - 3, y + unit - gap - 2, anchor="se",
-                                     text=key.altgr, fill=self.colors["fg"], font=small_font)
+                                     text=key.altgr, fill=self.key_foreground, font=small_font)
                 x = right
         # A compact legend makes the colors meaningful for both hands.
         legend_y = top + unit * 5.37
