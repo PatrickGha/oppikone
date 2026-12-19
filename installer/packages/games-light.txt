@@ -1,6 +1,11 @@
-# Small offline games and the existing family board/card games.
-pacman4console
-vitetris
+# Small offline X11 games and the existing family board/card games.
 aisleriot
 gnome-mines
 gnome-mahjongg
+xgalaga
+xscavenger
+xblast-tnt
+xsok
+bomberclone
+amoebax
+alienblaster

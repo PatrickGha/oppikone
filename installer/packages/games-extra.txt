@@ -2,3 +2,4 @@
 supertux
 trophy
 ri-li
+xmoto

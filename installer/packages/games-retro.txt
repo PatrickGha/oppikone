@@ -3,3 +3,4 @@ pacman.c
 quadrapassel
 frozen-bubble
 lbreakouthd
+pingus

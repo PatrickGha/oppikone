@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-Oppikone-Game=true
+Type=Application
+Name=Pingus – pingviinipeli
+Name[fi]=Pingus – pingviinipeli
+Comment=Ohjaa pingviinit turvallisesti maaliin.
+Comment[fi]=Ohjaa pingviinit turvallisesti maaliin.
+Exec=/usr/games/pingus
+TryExec=/usr/games/pingus
+Icon=pingus-icon
+Terminal=false
+Categories=Game;StrategyGame;

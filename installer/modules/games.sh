@@ -1,5 +1,6 @@
 # Persist the chosen collection so ordinary updates use the same selection.
 games_config=/etc/oppikone/games.conf
+games_directory=/usr/local/share/oppikone/games
 
 resolve_games() {
     local saved_profile=light saved_chess=false name value
@@ -36,15 +37,24 @@ install_games() {
         run env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends "${packages[@]}"
     fi
 
+    if [[ $games_profile == retro || $games_profile == full ]]; then
+        if run bash "$repo/installer/modules/install-alex4.sh"; then
+            packages+=(alex4)
+        else
+            printf '%s\n' 'Alex 4: pelidatan asennus ei onnistunut. Suorita asennus uudelleen.' >&2
+        fi
+    fi
+
     # The local desktop IDs override the Debian launchers in the LXQt menu.
     # Install translations also for games that were already installed before
     # this module was introduced. TryExec hides entries if a package is removed.
-    run install -d -m 0755 /usr/local/share/applications
+    run install -d -m 0755 /usr/local/share/applications "$games_directory"
+    # Retire the local launchers from the previous terminal-game collection.
+    run rm -f /usr/local/share/applications/pacman4console.desktop /usr/local/share/applications/vitetris.desktop
+    run rm -f "$games_directory/pacman4console.desktop" "$games_directory/vitetris.desktop"
     for entry in \
         pacman.c:oppikone-pacman-c.desktop \
-        pacman4console:pacman4console.desktop \
         quadrapassel:org.gnome.Quadrapassel.desktop \
-        vitetris:vitetris.desktop \
         supertux:supertux2.desktop \
         trophy:trophy.desktop \
         frozen-bubble:frozen-bubble.desktop \
@@ -53,17 +63,39 @@ install_games() {
         gnome-mines:org.gnome.Mines.desktop \
         gnome-mahjongg:org.gnome.Mahjongg.desktop \
         ri-li:io.github.petitlapin.Li-ri.desktop \
+        bomberclone:bomberclone.desktop \
+        pingus:pingus.desktop \
+        xgalaga:xgalaga.desktop \
+        xgalaga:xgalaga-hyperspace.desktop \
+        xscavenger:xscavenger.desktop \
+        xblast-tnt:xblast-tnt.desktop \
+        xblast-tnt:xblast-tnt-mini.desktop \
+        xblast-tnt:xblast-tnt-smpf.desktop \
+        xsok:xsok.desktop \
+        xmoto:xmoto.desktop \
+        amoebax:amoebax.desktop \
+        alienblaster:alienblaster.desktop \
+        alex4:alex4.desktop \
         xboard:xboard.desktop; do
         package=${entry%%:*}
         launcher=${entry#*:}
         if [[ $package == xboard && $(dpkg-query -W -f='${db:Status-Status}' gnuchess 2>/dev/null || true) != installed &&
               " ${packages[*]} " != *" gnuchess "* ]]; then
+            run rm -f "$games_directory/$launcher"
+            continue
+        fi
+        if [[ $package == alex4 && $(dpkg-query -W -f='${db:Status-Status}' alex4-data 2>/dev/null || true) != installed &&
+              " ${packages[*]} " != *" alex4 "* ]]; then
+            run rm -f "$games_directory/$launcher"
             continue
         fi
         if [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true) == installed ]] ||
             { "$dry_run" && [[ " ${packages[*]} " == *" $package "* ]]; }; then
             run install -m 0644 "$repo/installer/desktop/games/$launcher" /usr/local/share/applications/
+            run install -m 0644 "$repo/installer/desktop/games/$launcher" "$games_directory/"
             case $package in gnome-mines|gnome-mahjongg) gtk_games=true ;; esac
+        else
+            run rm -f "$games_directory/$launcher"
         fi
     done
     if "$gtk_games"; then

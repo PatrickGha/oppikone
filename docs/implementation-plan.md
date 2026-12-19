@@ -13,9 +13,10 @@ greeter, Breeze icons, LXQt power management, UPower and brightnessctl. The
 desktop has Firefox ESR with its Finnish language pack. The offline selection
 includes FeatherPad, QTerminal, nano, Tux Paint and the Finnish offline Python
 trainer Koodipaja. The optional games module installs the light Debian retro
-collection by default, including Aisleriot, GNOME Mines, GNOME Mahjongg,
-Pacman for Console and Vitetris. The optional retro and larger graphics-sensitive
-collection and offline GNU Chess with XBoard are explicit options. See the
+graphical collection by default, including Aisleriot, GNOME Mines, GNOME Mahjongg,
+XGalaga, XScavenger, XBlast-TNT, XSok, Bomberclone, Amoebax and AlienBlaster.
+The optional retro and larger graphics-sensitive collections include the other
+games, while offline GNU Chess with XBoard remains an explicit option. See the
 README for package choices and measured disk size. [Debian game packages](https://packages.debian.org/trixie/games/)
 
 Apply the Leech LXQt theme, visible menu button, BlueFeathers wallpaper and
@@ -25,7 +26,7 @@ preserve subsequent user customizations. Koodipaja provides structured Python
 practice and a locally generated curriculum database on fresh installs and updates.
 Trust the installed copies of application shortcuts individually through GVFS.
 Keep Home and Trash on the desktop with Kisakirjoittaja, Koodipaja, Tux Paint,
-QTerminal and the three board/card games when installed. Other game launchers appear under Pelit in LXQt.
+QTerminal and a Pelit folder containing trusted shortcuts to the installed graphical games. Game launchers also appear under Pelit in LXQt.
 
 Capture the working laptop's package selection, icon and LXQt defaults,
 display manager, suspend and lid behavior, backlight provider, function keys,

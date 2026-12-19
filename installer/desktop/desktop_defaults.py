@@ -14,13 +14,10 @@ APPLICATIONS = (
     "/usr/local/share/applications/koodipaja.desktop",
     "/usr/share/applications/tuxpaint.desktop",
     "/usr/share/applications/qterminal.desktop",
-    "/usr/local/share/applications/sol.desktop",
-    "/usr/local/share/applications/org.gnome.Mines.desktop",
-    "/usr/local/share/applications/org.gnome.Mahjongg.desktop",
 )
-GAME_SHORTCUTS = ("sol.desktop", "org.gnome.Mines.desktop", "org.gnome.Mahjongg.desktop")
+GAME_APPLICATIONS = Path("/usr/local/share/oppikone/games")
 PACKAGED_APPLICATIONS = Path("/usr/share/applications")
-LOCAL_APPLICATIONS = Path("/usr/local/share/applications")
+GAME_MARKER = b"X-Oppikone-Game=true\n"
 TRAINER = ("/usr/local/share/applications/koodipaja.desktop",)
 WRITING_APP = ("/usr/local/share/applications/kisakirjoittaja.desktop",)
 RETIRED_CODING_SHORTCUTS = {
@@ -114,14 +111,19 @@ def install_shortcuts(desktop, applications=None):
             destination.chmod(0o755)
 
 
+def mark_trusted(shortcut):
+    shortcut.chmod(0o755)
+    # libfm-qt uses this GVFS string attribute for per-file trust.
+    subprocess.run(["gio", "set", "-t", "string", str(shortcut),
+                    "metadata::trust", "true"], check=True)
+
+
 def trust_shortcuts(desktop, applications=None):
     for application in map(Path, APPLICATIONS if applications is None else applications):
         shortcut = desktop / application.name
         if (application.is_file() and shortcut.is_file() and not shortcut.is_symlink() and
                 shortcut.read_bytes() == application.read_bytes()):
-            # libfm-qt uses this GVFS string attribute for per-file trust.
-            subprocess.run(["gio", "set", "-t", "string", str(shortcut),
-                            "metadata::trust", "true"], check=True)
+            mark_trusted(shortcut)
 
 
 def apply_defaults(config, home):
@@ -186,28 +188,64 @@ def migrate_writing_shortcut(config, home):
     marker.touch()
 
 
-def migrate_game_shortcuts(config, home):
-    marker = config / "oppikone/game-shortcuts-v1"
-    if marker.exists():
-        return
-    replacements = [name for name in GAME_SHORTCUTS
-                    if (LOCAL_APPLICATIONS / name).is_file() and (PACKAGED_APPLICATIONS / name).is_file()]
-    if not replacements:
-        return
+def installed_game_sources():
+    for source in sorted(GAME_APPLICATIONS.glob("*.desktop")):
+        entry = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
+        entry.read(source, encoding="utf-8")
+        executable = entry.get("Desktop Entry", "TryExec", fallback="")
+        if executable and shutil.which(executable):
+            yield source
+
+
+def managed_game(shortcut):
+    return (shortcut.is_file() and not shortcut.is_symlink() and
+            GAME_MARKER in shortcut.read_bytes())
+
+
+def game_destination(folder, source):
+    destination = folder / source.name
+    number = 1
+    while destination.exists() or destination.is_symlink():
+        if (not destination.is_symlink() and destination.is_file() and
+                (managed_game(destination) or destination.read_bytes() == source.read_bytes())):
+            break
+        destination = folder / f"oppikone-{number}-{source.name}"
+        number += 1
+    return destination
+
+
+def sync_game_shortcuts(home):
+    """Keep the user's Pelit folder in sync with installed graphical games."""
     desktop = desktop_directory(home)
-    renewed = []
-    for name in replacements:
-        shortcut = desktop / name
-        original = PACKAGED_APPLICATIONS / name
-        replacement = LOCAL_APPLICATIONS / name
-        if (shortcut.is_file() and not shortcut.is_symlink() and
-                shortcut.read_bytes() == original.read_bytes()):
-            shutil.copyfile(replacement, shortcut)
-            shortcut.chmod(0o755)
-            renewed.append(str(replacement))
-    trust_shortcuts(desktop, renewed)
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.touch()
+    folder = desktop / "Pelit"
+    sources = list(installed_game_sources())
+    if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+        folder = desktop / "Pelit (Oppikone)"
+    if (sources or folder.is_dir()) and not folder.is_symlink():
+        folder.mkdir(exist_ok=True)
+        expected = set()
+        for source in sources:
+            destination = game_destination(folder, source)
+            if not destination.is_file() or destination.read_bytes() != source.read_bytes():
+                shutil.copyfile(source, destination)
+            mark_trusted(destination)
+            expected.add(destination.name)
+
+            # Remove former installer-provided desktop copies after their
+            # replacement is trusted inside the folder. Preserve custom files.
+            previous = desktop / source.name
+            original = PACKAGED_APPLICATIONS / source.name
+            if previous.is_file() and not previous.is_symlink():
+                old = previous.read_bytes()
+                if (old == source.read_bytes().replace(GAME_MARKER, b"") or
+                        managed_game(previous) or
+                        (original.is_file() and old == original.read_bytes())):
+                    previous.unlink()
+        # Package removal and profile changes must not leave broken managed links.
+        for shortcut in folder.glob("*.desktop"):
+            if shortcut.name not in expected and managed_game(shortcut):
+                shortcut.unlink()
+    trust_shortcuts(desktop)
 
 
 if __name__ == "__main__":
@@ -216,4 +254,4 @@ if __name__ == "__main__":
     apply_defaults(config, home)
     migrate_trainer_shortcuts(config, home)
     migrate_writing_shortcut(config, home)
-    migrate_game_shortcuts(config, home)
+    sync_game_shortcuts(home)

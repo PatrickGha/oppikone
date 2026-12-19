@@ -70,12 +70,14 @@ Keep state, real household data, credentials and keys outside Git.
 After an install or update, sign out of LXQt and sign back in (or reboot).
 Each account gets the Leech theme, a visible **Valikko** launcher, and the
 BlueFeathers wallpaper the first time it enters LXQt with these defaults.
-Desktop shortcuts include Kisakirjoittaja, Koodipaja, Tux Paint, QTerminal,
-Pasianssi, Miinaharava and Mahjong (when installed), alongside Home and Trash. The installed shortcut
-copies are trusted individually so they open directly. FeatherPad and Nano are
-available from the application menu. An update removes the retired Koodipolku
-application and removes its default shortcut at the next LXQt login. Older default FeatherPad, Nano, Computer and Network
-shortcuts are also migrated.
+Desktop shortcuts include Kisakirjoittaja, Koodipaja, Tux Paint and QTerminal,
+alongside Home and Trash. The **Pelit** folder contains executable, individually
+trusted shortcuts to the installed graphical game collection. The folder is
+synchronized at every LXQt login, and previous default game shortcuts are
+moved into it. FeatherPad and Nano are available from the application menu. An
+update removes the retired Koodipolku application and removes its default
+shortcut at the next LXQt login. Older default FeatherPad, Nano, Computer and
+Network shortcuts are also migrated.
 The defaults also apply to new users. Later logins and installer reruns preserve
 personal desktop customization.
 To choose the DarkStreaks wallpaper, open desktop preferences and select
@@ -84,49 +86,43 @@ To choose the DarkStreaks wallpaper, open desktop preferences and select
 ## Offline retro games
 
 The optional games module installs Debian packages with `--no-install-recommends`.
-Finnish launchers appear under **Pelit** in LXQt and are available to every
-family account. The selected collection and chess preference are saved in
-`/etc/oppikone/games.conf` and respected by subsequent updates.
+Finnish launchers appear under **Pelit** in LXQt and together in the **Pelit**
+folder on each user's desktop after login. The installer marks each supplied
+shortcut executable and trusted through GVFS. The selected collection and chess
+preference are saved in `/etc/oppikone/games.conf` and respected by updates.
 
 | Installer choice | Included games |
 | --- | --- |
-| `sudo ./install` (light, on a fresh install) | Pacman for Console, Vitetris, Pasianssi, Miinaharava and Mahjong |
-| `sudo ./install --games=retro` | Light collection plus pacman.c, Quadrapassel, Frozen Bubble and LBreakoutHD |
-| `sudo ./install --games=full` | Retro collection plus SuperTux, Trophy and Ri-li |
+| `sudo ./install` (light, on a fresh install) | Pasianssi, Miinaharava, Mahjong, XGalaga, XScavenger, XBlast-TNT, XSok, Bomberclone, Amoebax and AlienBlaster |
+| `sudo ./install --games=retro` | Light collection plus pacman.c, Quadrapassel, Frozen Bubble, LBreakoutHD, Pingus and Alex4 |
+| `sudo ./install --games=full` | Retro collection plus SuperTux, Trophy, Ri-li and X-Moto |
 | `sudo ./install --games=none` | Skip installing game packages |
 | `sudo ./install --chess` | Enable optional GNU Chess with XBoard |
 | `sudo ./install --no-chess` | Skip installing the optional chess packages |
 
-The choice controls future package installations. Previously installed games
-remain available. The optional profile contains the graphics-sensitive and
-larger games pending performance verification on the physical HP Stream.
+The collections contain graphical games. Older terminal-game packages already
+installed by Debian remain available separately. The optional profiles contain
+the graphics-sensitive and larger games pending performance verification on the
+physical HP Stream.
 
-On the Debian 13 development VM with the earlier Oppikone installation,
-APT estimated the following additional **installed** disk use (MiB), including
-required dependencies. All requested games together use about 519 MiB of
-additional space, or 523 MiB with chess, before the small SVG repair. Including
-the SVG repair, the light group adds about 1.0 MiB to that existing installation
-and the retro group about 53.6 MiB.
+On the existing Debian 13 development VM, APT estimated additional installed
+space, including shared dependencies, of approximately 53 MiB for light,
+135 MiB for retro and 681 MiB for full. Adding chess to full brings the
+estimate to 685 MiB. These estimates include the SVG repair and the Alex4 data
+packaging dependencies where applicable.
 
-| Package | Additional disk use if installed individually |
-| --- | ---: |
-| pacman.c | 0.3 MiB |
-| pacman4console | 0.4 MiB |
-| quadrapassel | 5.5 MiB |
-| vitetris | 0.2 MiB |
-| supertux | 282.8 MiB |
-| trophy | 52.1 MiB |
-| frozen-bubble | 40.7 MiB |
-| lbreakouthd | 6.2 MiB |
-| ri-li | 134.6 MiB |
-| aisleriot, gnome-mines, gnome-mahjongg | Already installed |
-| gnuchess + xboard | 4.4 MiB |
+Alex4 is supplied by the official Debian `contrib` archive. The retro and full
+install profiles retrieve its upstream freeware data archive during installation,
+verify its SHA-256 checksum and produce the local `alex4-data` package using
+Debian's game-data-packager. The temporary APT source configuration preserves
+the system's existing repository configuration. The other games install
+directly from Debian main. See https://packages.debian.org/trixie/alex4 and
+https://wiki.debian.org/Games/GameDataPackager.
 
-Individual estimates share some dependencies. The combined estimate counts
-these once. The installer explicitly includes the Debian SVG loader
-`librsvg2-common` (0.4 MiB) to repair missing Mines and Mahjong graphics. Their
-launchers use Cairo for the static game boards, matching the dark GTK appearance
-to the default Breeze Dark icons. The games run locally after installation.
+The installer explicitly includes the Debian SVG loader `librsvg2-common`
+(0.4 MiB) to repair Mines and Mahjong graphics. Their launchers use Cairo for
+static game boards, matching the dark GTK appearance to the default Breeze Dark
+icons. The games run locally after installation.
 
 ## Kisakirjoittaja
 

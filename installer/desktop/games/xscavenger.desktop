@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-Oppikone-Game=true
+Type=Application
+Name=XScavenger – aarteenkeruu
+Name[fi]=XScavenger – aarteenkeruu
+Comment=Kerää aarteita tasohyppelyssä.
+Comment[fi]=Kerää aarteita tasohyppelyssä.
+Exec=/usr/games/xscavenger
+TryExec=/usr/games/xscavenger
+Icon=xscavenger-icon
+Terminal=false
+Categories=Game;ArcadeGame;

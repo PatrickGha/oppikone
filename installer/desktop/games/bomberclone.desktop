@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-Oppikone-Game=true
+Type=Application
+Name=Bomberclone – pommipeli
+Name[fi]=Bomberclone – pommipeli
+Comment=Pommittele ja kerää bonuksia.
+Comment[fi]=Pommittele ja kerää bonuksia.
+Exec=/usr/games/bomberclone
+TryExec=/usr/games/bomberclone
+Icon=bomberclone
+Terminal=false
+Categories=Game;ArcadeGame;

@@ -118,31 +118,56 @@ class DesktopDefaultsTest(unittest.TestCase):
                 self.assertFalse(old.exists())
                 self.assertEqual((desktop / source.name).read_text(), source.read_text())
 
-    def test_optional_game_shortcuts_and_migration(self):
+    def test_graphical_games_folder_sync_and_trust(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
-            config = home / ".config"
             desktop = home / "Desktop"
             packaged = home / "packaged"
-            local = home / "local"
-            for directory in (desktop, packaged, local):
+            games = home / "games"
+            for directory in (desktop, packaged, games):
                 directory.mkdir()
-            for name in desktop_defaults.GAME_SHORTCUTS:
-                (packaged / name).write_text("[Desktop Entry]\nExec=original\n")
-                (local / name).write_text("[Desktop Entry]\nExec=fixed\n")
-            mines = desktop / "org.gnome.Mines.desktop"
-            mines.write_bytes((packaged / mines.name).read_bytes())
+            def launcher(name, command="/bin/true", marked=True):
+                return ("[Desktop Entry]\n" + ("X-Oppikone-Game=true\n" if marked else "")
+                        + f"Type=Application\nName={name}\nExec={command}\nTryExec={command}\n")
+            (games / "org.gnome.Mines.desktop").write_text(launcher("Miinaharava"))
+            (packaged / "org.gnome.Mines.desktop").write_text(launcher("Mines", marked=False))
+            (desktop / "org.gnome.Mines.desktop").write_bytes((packaged / "org.gnome.Mines.desktop").read_bytes())
+            (games / "org.gnome.Mahjongg.desktop").write_text(launcher("Mahjong"))
+            (games / "optional-absent.desktop").write_text(launcher("Missing game", "/nonexistent/oppikone-game"))
             custom = desktop / "org.gnome.Mahjongg.desktop"
             custom.write_text("personal shortcut")
-            desktop_defaults.install_shortcuts(desktop, (str(local / "optional-absent.desktop"),))
-            with patch.object(desktop_defaults, "PACKAGED_APPLICATIONS", packaged),                     patch.object(desktop_defaults, "LOCAL_APPLICATIONS", local),                     patch.object(desktop_defaults, "desktop_directory", return_value=desktop),                     patch.object(desktop_defaults.subprocess, "run") as run:
-                desktop_defaults.migrate_game_shortcuts(config, home)
-                self.assertEqual(mines.read_bytes(), (local / mines.name).read_bytes())
+            root_source = home / "learning.desktop"
+            root_source.write_text(launcher("Learning", marked=False))
+            root_shortcut = desktop / root_source.name
+            root_shortcut.write_bytes(root_source.read_bytes())
+            root_shortcut.chmod(0o644)
+            folder = desktop / "Pelit"
+            folder.mkdir()
+            (folder / "old.desktop").write_text(launcher("Old installed game"))
+            (folder / "custom.desktop").write_text("personal shortcut")
+            (folder / "org.gnome.Mahjongg.desktop").write_text("another personal shortcut")
+            with patch.object(desktop_defaults, "PACKAGED_APPLICATIONS", packaged),                     patch.object(desktop_defaults, "GAME_APPLICATIONS", games),                     patch.object(desktop_defaults, "APPLICATIONS", (str(root_source),)),                     patch.object(desktop_defaults, "desktop_directory", return_value=desktop),                     patch.object(desktop_defaults.subprocess, "run") as run:
+                desktop_defaults.sync_game_shortcuts(home)
+                mines = folder / "org.gnome.Mines.desktop"
+                self.assertEqual(mines.read_bytes(), (games / mines.name).read_bytes())
+                self.assertFalse((desktop / mines.name).exists())
                 self.assertEqual(custom.read_text(), "personal shortcut")
-                self.assertFalse((desktop / "sol.desktop").exists())
-                run.assert_called_once()
-                desktop_defaults.migrate_game_shortcuts(config, home)
-                run.assert_called_once()
+                self.assertEqual((folder / custom.name).read_text(), "another personal shortcut")
+                self.assertTrue((folder / "oppikone-1-org.gnome.Mahjongg.desktop").is_file())
+                self.assertFalse((folder / "old.desktop").exists())
+                self.assertFalse((folder / "optional-absent.desktop").exists())
+                self.assertEqual((folder / "custom.desktop").read_text(), "personal shortcut")
+                self.assertTrue(mines.stat().st_mode & 0o100)
+                self.assertTrue(root_shortcut.stat().st_mode & 0o100)
+                run.assert_any_call(["gio", "set", "-t", "string", str(mines), "metadata::trust", "true"], check=True)
+                run.assert_any_call(["gio", "set", "-t", "string", str(root_shortcut), "metadata::trust", "true"], check=True)
+                # Adding a game to an existing installation updates the folder on the next login.
+                (games / "xgalaga.desktop").write_text(launcher("Galaga"))
+                (games / "org.gnome.Mines.desktop").write_text(launcher("Miinaharava updated"))
+                desktop_defaults.sync_game_shortcuts(home)
+                self.assertIn("Miinaharava updated", mines.read_text())
+                self.assertTrue((folder / "xgalaga.desktop").is_file())
+                self.assertEqual(len(list(folder.glob("*org.gnome.Mahjongg.desktop"))), 2)
 
     def test_removal_preserves_unrelated_entry_with_same_name(self):
         with tempfile.TemporaryDirectory() as temporary:

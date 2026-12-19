@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-Oppikone-Game=true
+Type=Application
+Name=Alex 4 – tasohyppely
+Name[fi]=Alex 4 – tasohyppely
+Comment=Seikkaile Alex-alligaattorilla.
+Comment[fi]=Seikkaile Alex-alligaattorilla.
+Exec=/usr/games/alex4
+TryExec=/usr/games/alex4
+Icon=alex4
+Terminal=false
+Categories=Game;ArcadeGame;
