@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pac-Man
+Name[fi]=Pac-Man
+Comment=Kerää pisteitä sokkelossa.
+Comment[fi]=Kerää pisteitä sokkelossa.
+Exec=/usr/games/pacman.c
+TryExec=/usr/games/pacman.c
+Icon=applications-games
+Terminal=false
+Categories=Game;ArcadeGame;

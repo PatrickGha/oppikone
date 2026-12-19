@@ -118,6 +118,32 @@ class DesktopDefaultsTest(unittest.TestCase):
                 self.assertFalse(old.exists())
                 self.assertEqual((desktop / source.name).read_text(), source.read_text())
 
+    def test_optional_game_shortcuts_and_migration(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            config = home / ".config"
+            desktop = home / "Desktop"
+            packaged = home / "packaged"
+            local = home / "local"
+            for directory in (desktop, packaged, local):
+                directory.mkdir()
+            for name in desktop_defaults.GAME_SHORTCUTS:
+                (packaged / name).write_text("[Desktop Entry]\nExec=original\n")
+                (local / name).write_text("[Desktop Entry]\nExec=fixed\n")
+            mines = desktop / "org.gnome.Mines.desktop"
+            mines.write_bytes((packaged / mines.name).read_bytes())
+            custom = desktop / "org.gnome.Mahjongg.desktop"
+            custom.write_text("personal shortcut")
+            desktop_defaults.install_shortcuts(desktop, (str(local / "optional-absent.desktop"),))
+            with patch.object(desktop_defaults, "PACKAGED_APPLICATIONS", packaged),                     patch.object(desktop_defaults, "LOCAL_APPLICATIONS", local),                     patch.object(desktop_defaults, "desktop_directory", return_value=desktop),                     patch.object(desktop_defaults.subprocess, "run") as run:
+                desktop_defaults.migrate_game_shortcuts(config, home)
+                self.assertEqual(mines.read_bytes(), (local / mines.name).read_bytes())
+                self.assertEqual(custom.read_text(), "personal shortcut")
+                self.assertFalse((desktop / "sol.desktop").exists())
+                run.assert_called_once()
+                desktop_defaults.migrate_game_shortcuts(config, home)
+                run.assert_called_once()
+
     def test_removal_preserves_unrelated_entry_with_same_name(self):
         with tempfile.TemporaryDirectory() as temporary:
             desktop = Path(temporary)

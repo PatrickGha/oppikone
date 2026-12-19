@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pac-Man (pääte)
+Name[fi]=Pac-Man (pääte)
+Comment=Klassinen sokkelopeli päätteessä.
+Comment[fi]=Klassinen sokkelopeli päätteessä.
+Exec=/usr/games/pacman4console
+TryExec=/usr/games/pacman4console
+Icon=/usr/share/pixmaps/pacman4console.xpm
+Terminal=true
+Categories=Game;ArcadeGame;

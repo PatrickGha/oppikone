@@ -1,0 +1,2 @@
+gnuchess
+xboard

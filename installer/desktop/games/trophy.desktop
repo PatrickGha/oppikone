@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Autoralli (Trophy)
+Name[fi]=Autoralli (Trophy)
+Comment=Kilpaile autoradalla.
+Comment[fi]=Kilpaile autoradalla.
+Exec=/usr/games/trophy
+TryExec=/usr/games/trophy
+Icon=/usr/share/pixmaps/trophy.png
+Terminal=false
+Categories=Game;ArcadeGame;

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=SuperTux – tasohyppely
+Name[fi]=SuperTux – tasohyppely
+Comment=Tasohyppelypeli.
+Comment[fi]=Tasohyppelypeli.
+Exec=/usr/games/supertux2
+TryExec=/usr/games/supertux2
+Icon=supertux2
+Terminal=false
+Categories=Game;ArcadeGame;

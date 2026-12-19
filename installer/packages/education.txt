@@ -3,6 +3,3 @@ qterminal
 qterminal-l10n
 tuxpaint
 nano
-aisleriot
-gnome-mines
-gnome-mahjongg

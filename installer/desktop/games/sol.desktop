@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pasianssi (Aisleriot)
+Name[fi]=Pasianssi (Aisleriot)
+Comment=Pelaa korttipasiansseja.
+Comment[fi]=Pelaa korttipasiansseja.
+Exec=/usr/games/sol
+TryExec=/usr/games/sol
+Icon=gnome-aisleriot
+Terminal=false
+Categories=Game;CardGame;

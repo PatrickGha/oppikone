@@ -6,10 +6,13 @@ repo=$PWD
 dry_run=false
 mode=install
 reset_user=
+games_profile=
+games_chess=
 
 usage() {
     cat <<'HELP'
 Käyttö: ./install.sh [--dry-run] [--local] [--update | --reset-progress USER]
+       ./install.sh [--games=none|light|retro|full] [--chess|--no-chess]
        ./install.sh --help
 
 Asenna tai päivitä Oppikone Debian 13:ssa.
@@ -17,6 +20,8 @@ Asenna tai päivitä Oppikone Debian 13:ssa.
 --update               Päivitä olemassa oleva asennus tästä lähdekoodista.
 --local                Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
 --reset-progress USER  Varmuuskopioi tietokanta ja nollaa vain käyttäjän USER edistyminen.
+--games=none|light|retro|full  Valitse pelipaketti (oletus light, valinta säilyy).
+--chess / --no-chess    Valitse valinnainen shakki.
 HELP
 }
 
@@ -24,6 +29,10 @@ while (($#)); do
     case "$1" in
         --dry-run) dry_run=true ;;
         --local) ;;
+        --games=none|--games=light|--games=retro|--games=full) games_profile=${1#*=} ;;
+        --no-games) games_profile=none ;;
+        --chess) games_chess=true ;;
+        --no-chess) games_chess=false ;;
         --update)
             [[ $mode == install ]] || { usage >&2; exit 2; }
             mode=update
@@ -77,10 +86,13 @@ source installer/modules/packages.sh
 source installer/modules/desktop.sh
 source installer/modules/accounts.sh
 source installer/modules/progress.sh
+source installer/modules/games.sh
 
 check_accounts
 check_desktop
+resolve_games
 install_packages
+install_games
 configure_desktop
 configure_accounts
 install_learning_desktop

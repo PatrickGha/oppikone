@@ -14,10 +14,13 @@ APPLICATIONS = (
     "/usr/local/share/applications/koodipaja.desktop",
     "/usr/share/applications/tuxpaint.desktop",
     "/usr/share/applications/qterminal.desktop",
-    "/usr/share/applications/sol.desktop",
-    "/usr/share/applications/org.gnome.Mines.desktop",
-    "/usr/share/applications/org.gnome.Mahjongg.desktop",
+    "/usr/local/share/applications/sol.desktop",
+    "/usr/local/share/applications/org.gnome.Mines.desktop",
+    "/usr/local/share/applications/org.gnome.Mahjongg.desktop",
 )
+GAME_SHORTCUTS = ("sol.desktop", "org.gnome.Mines.desktop", "org.gnome.Mahjongg.desktop")
+PACKAGED_APPLICATIONS = Path("/usr/share/applications")
+LOCAL_APPLICATIONS = Path("/usr/local/share/applications")
 TRAINER = ("/usr/local/share/applications/koodipaja.desktop",)
 WRITING_APP = ("/usr/local/share/applications/kisakirjoittaja.desktop",)
 RETIRED_CODING_SHORTCUTS = {
@@ -103,6 +106,8 @@ def remove_obsolete_shortcuts(desktop, commands=OBSOLETE_SHORTCUTS):
 
 def install_shortcuts(desktop, applications=None):
     for application in map(Path, APPLICATIONS if applications is None else applications):
+        if not application.is_file():
+            continue
         destination = desktop / application.name
         if not destination.exists() and not destination.is_symlink():
             shutil.copyfile(application, destination)
@@ -112,7 +117,7 @@ def install_shortcuts(desktop, applications=None):
 def trust_shortcuts(desktop, applications=None):
     for application in map(Path, APPLICATIONS if applications is None else applications):
         shortcut = desktop / application.name
-        if (shortcut.is_file() and not shortcut.is_symlink() and
+        if (application.is_file() and shortcut.is_file() and not shortcut.is_symlink() and
                 shortcut.read_bytes() == application.read_bytes()):
             # libfm-qt uses this GVFS string attribute for per-file trust.
             subprocess.run(["gio", "set", "-t", "string", str(shortcut),
@@ -181,9 +186,34 @@ def migrate_writing_shortcut(config, home):
     marker.touch()
 
 
+def migrate_game_shortcuts(config, home):
+    marker = config / "oppikone/game-shortcuts-v1"
+    if marker.exists():
+        return
+    replacements = [name for name in GAME_SHORTCUTS
+                    if (LOCAL_APPLICATIONS / name).is_file() and (PACKAGED_APPLICATIONS / name).is_file()]
+    if not replacements:
+        return
+    desktop = desktop_directory(home)
+    renewed = []
+    for name in replacements:
+        shortcut = desktop / name
+        original = PACKAGED_APPLICATIONS / name
+        replacement = LOCAL_APPLICATIONS / name
+        if (shortcut.is_file() and not shortcut.is_symlink() and
+                shortcut.read_bytes() == original.read_bytes()):
+            shutil.copyfile(replacement, shortcut)
+            shortcut.chmod(0o755)
+            renewed.append(str(replacement))
+    trust_shortcuts(desktop, renewed)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+
+
 if __name__ == "__main__":
     home = Path.home()
     config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     apply_defaults(config, home)
     migrate_trainer_shortcuts(config, home)
     migrate_writing_shortcut(config, home)
+    migrate_game_shortcuts(config, home)

@@ -29,3 +29,4 @@ upower
 brightnessctl
 firefox-esr
 firefox-esr-l10n-fi
+librsvg2-common

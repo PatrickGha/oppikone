@@ -17,6 +17,32 @@ grep -q 'typing_dialog.py' "$work/plan"
 grep -q 'UbuntuMono-Regular.ttf' "$work/plan"
 grep -q 'OpenSans-Regular.ttf' "$work/plan"
 grep -q 'fc-cache -f /usr/local/share/fonts/oppikone' "$work/plan"
+./install --dry-run --games=light --no-chess > "$work/games-light"
+./install --dry-run --games=none --no-chess > "$work/games-none"
+./install --dry-run --games=retro --no-chess > "$work/games-retro"
+./install --dry-run --games=full --chess > "$work/games-full"
+grep -q 'apt-get install.*librsvg2-common' "$work/games-light"
+grep -q 'apt-get install.*pacman4console vitetris aisleriot' "$work/games-light"
+! grep -Eq 'apt-get install.*(supertux|quadrapassel|lbreakouthd|gnuchess|xboard)' "$work/games-light"
+grep -q 'apt-get install.*pacman.c quadrapassel frozen-bubble lbreakouthd' "$work/games-retro"
+! grep -Eq 'apt-get install.*(supertux|trophy|ri-li|xboard)' "$work/games-retro"
+! grep -Eq 'apt-get install.*(pacman4console|gnome-mines|gnome-mahjongg|aisleriot|supertux|xboard)' "$work/games-none"
+grep -q 'apt-get install.*pacman.c quadrapassel frozen-bubble lbreakouthd supertux trophy ri-li gnuchess xboard' "$work/games-full"
+grep -q 'launch-gtk-game' "$work/games-light"
+grep -q 'org.gnome.Mines.desktop' "$work/games-light"
+grep -q 'xboard.desktop' "$work/games-full"
+(
+    source installer/modules/games.sh
+    games_config="$work/games.conf"
+    printf 'profile=full\nchess=true\n' > "$games_config"
+    games_profile= games_chess=
+    resolve_games
+    [[ $games_profile == full && $games_chess == true ]]
+    games_profile=none games_chess=false
+    resolve_games
+    [[ $games_profile == none && $games_chess == false ]]
+)
+
 ./install.sh --local --dry-run --update > "$work/local-plan"
 ! grep -q 'Lataa GitHubin master-haara' "$work/local-plan"
 ./install --dry-run --reset-progress oppilapsi1 > "$work/reset-plan"

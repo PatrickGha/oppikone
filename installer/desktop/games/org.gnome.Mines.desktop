@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Application
+Name=Miinaharava
+Name[fi]=Miinaharava
+Comment=Etsi miinat turvallisesti.
+Comment[fi]=Etsi miinat turvallisesti.
+Exec=/usr/local/lib/oppikone/games/launch-gtk-game gnome-mines
+TryExec=/usr/games/gnome-mines
+Icon=org.gnome.Mines
+Terminal=false
+Categories=Game;LogicGame;
+DBusActivatable=false
+Actions=Small;Medium;Big;
+
+[Desktop Action Small]
+Name=Pieni lauta
+Name[fi]=Pieni lauta
+Exec=/usr/local/lib/oppikone/games/launch-gtk-game gnome-mines --small
+
+[Desktop Action Medium]
+Name=Normaali lauta
+Name[fi]=Normaali lauta
+Exec=/usr/local/lib/oppikone/games/launch-gtk-game gnome-mines --medium
+
+[Desktop Action Big]
+Name=Suuri lauta
+Name[fi]=Suuri lauta
+Exec=/usr/local/lib/oppikone/games/launch-gtk-game gnome-mines --big

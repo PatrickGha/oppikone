@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Mahjong
+Name[fi]=Mahjong
+Comment=Etsi ja poista samanlaiset laatat.
+Comment[fi]=Etsi ja poista samanlaiset laatat.
+Exec=/usr/local/lib/oppikone/games/launch-gtk-game gnome-mahjongg
+TryExec=/usr/games/gnome-mahjongg
+Icon=org.gnome.Mahjongg
+Terminal=false
+Categories=Game;BoardGame;LogicGame;
+DBusActivatable=false

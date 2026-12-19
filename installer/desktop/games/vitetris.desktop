@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Palikkapeli (Vitetris, pääte)
+Name[fi]=Palikkapeli (Vitetris, pääte)
+Comment=Järjestä putoavat palikat riveiksi.
+Comment[fi]=Järjestä putoavat palikat riveiksi.
+Exec=/usr/games/vitetris -w 80
+TryExec=/usr/games/vitetris
+Icon=/usr/share/pixmaps/vitetris.xpm
+Terminal=true
+Categories=Game;BlocksGame;

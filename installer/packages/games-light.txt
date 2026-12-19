@@ -1,0 +1,6 @@
+# Small offline games and the existing family board/card games.
+pacman4console
+vitetris
+aisleriot
+gnome-mines
+gnome-mahjongg

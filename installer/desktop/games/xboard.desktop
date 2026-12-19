@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shakki (XBoard)
+Name[fi]=Shakki (XBoard)
+Comment=Pelaa shakkia paikallisesti tietokonetta vastaan.
+Comment[fi]=Pelaa shakkia paikallisesti tietokonetta vastaan.
+Exec=/usr/games/xboard -fcp "/usr/games/gnuchess --xboard" -scp "/usr/games/gnuchess --xboard"
+TryExec=/usr/games/xboard
+Icon=xboard
+Terminal=false
+Categories=Game;BoardGame;

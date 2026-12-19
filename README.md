@@ -71,7 +71,7 @@ After an install or update, sign out of LXQt and sign back in (or reboot).
 Each account gets the Leech theme, a visible **Valikko** launcher, and the
 BlueFeathers wallpaper the first time it enters LXQt with these defaults.
 Desktop shortcuts include Kisakirjoittaja, Koodipaja, Tux Paint, QTerminal,
-Aisleriot, Mines and Mahjongg, alongside Home and Trash. The installed shortcut
+Pasianssi, Miinaharava and Mahjong (when installed), alongside Home and Trash. The installed shortcut
 copies are trusted individually so they open directly. FeatherPad and Nano are
 available from the application menu. An update removes the retired Koodipolku
 application and removes its default shortcut at the next LXQt login. Older default FeatherPad, Nano, Computer and Network
@@ -80,6 +80,53 @@ The defaults also apply to new users. Later logins and installer reruns preserve
 personal desktop customization.
 To choose the DarkStreaks wallpaper, open desktop preferences and select
 `/usr/local/share/oppikone/wallpapers/DarkStreaks.png`.
+
+## Offline retro games
+
+The optional games module installs Debian packages with `--no-install-recommends`.
+Finnish launchers appear under **Pelit** in LXQt and are available to every
+family account. The selected collection and chess preference are saved in
+`/etc/oppikone/games.conf` and respected by subsequent updates.
+
+| Installer choice | Included games |
+| --- | --- |
+| `sudo ./install` (light, on a fresh install) | Pacman for Console, Vitetris, Pasianssi, Miinaharava and Mahjong |
+| `sudo ./install --games=retro` | Light collection plus pacman.c, Quadrapassel, Frozen Bubble and LBreakoutHD |
+| `sudo ./install --games=full` | Retro collection plus SuperTux, Trophy and Ri-li |
+| `sudo ./install --games=none` | Skip installing game packages |
+| `sudo ./install --chess` | Enable optional GNU Chess with XBoard |
+| `sudo ./install --no-chess` | Skip installing the optional chess packages |
+
+The choice controls future package installations. Previously installed games
+remain available. The optional profile contains the graphics-sensitive and
+larger games pending performance verification on the physical HP Stream.
+
+On the Debian 13 development VM with the earlier Oppikone installation,
+APT estimated the following additional **installed** disk use (MiB), including
+required dependencies. All requested games together use about 519 MiB of
+additional space, or 523 MiB with chess, before the small SVG repair. Including
+the SVG repair, the light group adds about 1.0 MiB to that existing installation
+and the retro group about 53.6 MiB.
+
+| Package | Additional disk use if installed individually |
+| --- | ---: |
+| pacman.c | 0.3 MiB |
+| pacman4console | 0.4 MiB |
+| quadrapassel | 5.5 MiB |
+| vitetris | 0.2 MiB |
+| supertux | 282.8 MiB |
+| trophy | 52.1 MiB |
+| frozen-bubble | 40.7 MiB |
+| lbreakouthd | 6.2 MiB |
+| ri-li | 134.6 MiB |
+| aisleriot, gnome-mines, gnome-mahjongg | Already installed |
+| gnuchess + xboard | 4.4 MiB |
+
+Individual estimates share some dependencies. The combined estimate counts
+these once. The installer explicitly includes the Debian SVG loader
+`librsvg2-common` (0.4 MiB) to repair missing Mines and Mahjong graphics. Their
+launchers use Cairo for the static game boards, matching the dark GTK appearance
+to the default Breeze Dark icons. The games run locally after installation.
 
 ## Kisakirjoittaja
 

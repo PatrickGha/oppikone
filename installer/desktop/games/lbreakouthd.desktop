@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Tiilimurskain (LBreakoutHD)
+Name[fi]=Tiilimurskain (LBreakoutHD)
+Comment=Pomputa palloa ja murskaa tiilet.
+Comment[fi]=Pomputa palloa ja murskaa tiilet.
+Exec=/usr/games/lbreakouthd
+TryExec=/usr/games/lbreakouthd
+Icon=lbreakouthd
+Terminal=false
+Categories=Game;ArcadeGame;

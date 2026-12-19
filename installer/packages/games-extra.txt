@@ -1,0 +1,4 @@
+# Optional large data packages or performance-sensitive rendering.
+supertux
+trophy
+ri-li

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Junapeli (Ri-li)
+Name[fi]=Junapeli (Ri-li)
+Comment=Ohjaa junaa ja kerää vaunuja.
+Comment[fi]=Ohjaa junaa ja kerää vaunuja.
+Exec=/usr/games/ri-li
+TryExec=/usr/games/ri-li
+Icon=io.github.petitlapin.Li-ri
+Terminal=false
+Categories=Game;ArcadeGame;

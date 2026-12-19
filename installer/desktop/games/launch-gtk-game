@@ -1,0 +1,18 @@
+#!/bin/bash
+# The GTK4 board games are static 2D applications. Cairo avoids the memory
+# overhead of a software GL renderer on low-power systems.
+set -euo pipefail
+game=${1:?Missing game name}
+shift
+case $game in
+    gnome-mines|gnome-mahjongg) ;;
+    *) exit 2 ;;
+esac
+export GSK_RENDERER=${GSK_RENDERER:-cairo}
+# Breeze Dark supplies light flag icons, which are unreadable on a light
+# GTK canvas. Match the user's LXQt icon theme, respecting explicit overrides.
+if [[ -z ${GTK_THEME:-} ]] && grep -Eq '^[[:space:]]*icon_theme[[:space:]]*=[[:space:]]*breeze-dark[[:space:]]*$' \
+        "${XDG_CONFIG_HOME:-$HOME/.config}/lxqt/lxqt.conf" 2>/dev/null; then
+    export GTK_THEME=Adwaita:dark
+fi
+exec "/usr/games/$game" "$@"
