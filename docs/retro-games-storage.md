@@ -79,3 +79,14 @@ every successful installation. The known manual VM build is migrated once by
 explicitly selecting its home directory with `OPPIKONE_LEGACY_RETRO_HOME` during
 installation; the migration verifies the pinned upstream checkout and removes
 its build directory and known Rust cache files.
+
+## Measured final cleanup on the Debian 13 VM (19 December 2026)
+
+The VM used 7,113,924,608 bytes before cleanup and 2,774,040,576 bytes after
+cleanup and a second successful update (6.63 GiB and 2.58 GiB respectively).
+Approximately 4.04 GiB was freed. The old manual Rust build and managed build
+cache were removed, Tux Paint and unused packages were uninstalled, and the APT
+cache decreased to 60 KiB. The second update reused the existing game binaries,
+installed Debian Rust temporarily to rebuild Koodipaja, and removed the compiler
+again. The 16 terminal games, three graphical games and both learning apps were
+verified after cleanup.
