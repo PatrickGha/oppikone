@@ -18,7 +18,16 @@ resolve_games() {
 
 install_games() {
     local manifest package entry launcher gtk_games=false
-    local -a manifests=() packages=()
+    local -a manifests=() packages=() retired_packages=()
+    # Remove XBlast and its dedicated data packages from previous installs.
+    for package in xblast-tnt xblast-tnt-images xblast-tnt-levels xblast-tnt-models xblast-tnt-musics xblast-tnt-sounds; do
+        if [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true) == installed ]]; then
+            retired_packages+=("$package")
+        fi
+    done
+    if ((${#retired_packages[@]})); then
+        run env DEBIAN_FRONTEND=noninteractive apt-get remove -y "${retired_packages[@]}"
+    fi
     case $games_profile in
         light) manifests+=(games-light) ;;
         retro) manifests+=(games-light games-retro) ;;
@@ -52,6 +61,9 @@ install_games() {
     # Retire the local launchers from the previous terminal-game collection.
     run rm -f /usr/local/share/applications/pacman4console.desktop /usr/local/share/applications/vitetris.desktop
     run rm -f "$games_directory/pacman4console.desktop" "$games_directory/vitetris.desktop"
+    for launcher in xblast-tnt.desktop xblast-tnt-mini.desktop xblast-tnt-smpf.desktop; do
+        run rm -f "/usr/local/share/applications/$launcher" "$games_directory/$launcher"
+    done
     for entry in \
         pacman.c:oppikone-pacman-c.desktop \
         quadrapassel:org.gnome.Quadrapassel.desktop \
@@ -68,9 +80,6 @@ install_games() {
         xgalaga:xgalaga.desktop \
         xgalaga:xgalaga-hyperspace.desktop \
         xscavenger:xscavenger.desktop \
-        xblast-tnt:xblast-tnt.desktop \
-        xblast-tnt:xblast-tnt-mini.desktop \
-        xblast-tnt:xblast-tnt-smpf.desktop \
         xsok:xsok.desktop \
         xmoto:xmoto.desktop \
         amoebax:amoebax.desktop \

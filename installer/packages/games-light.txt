@@ -4,7 +4,6 @@ gnome-mines
 gnome-mahjongg
 xgalaga
 xscavenger
-xblast-tnt
 xsok
 bomberclone
 amoebax

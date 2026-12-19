@@ -93,7 +93,7 @@ preference are saved in `/etc/oppikone/games.conf` and respected by updates.
 
 | Installer choice | Included games |
 | --- | --- |
-| `sudo ./install` (light, on a fresh install) | Pasianssi, Miinaharava, Mahjong, XGalaga, XScavenger, XBlast-TNT, XSok, Bomberclone, Amoebax and AlienBlaster |
+| `sudo ./install` (light, on a fresh install) | Pasianssi, Miinaharava, Mahjong, XGalaga, XScavenger, XSok, Bomberclone, Amoebax and AlienBlaster |
 | `sudo ./install --games=retro` | Light collection plus pacman.c, Quadrapassel, Frozen Bubble, LBreakoutHD, Pingus and Alex4 |
 | `sudo ./install --games=full` | Retro collection plus SuperTux, Trophy, Ri-li and X-Moto |
 | `sudo ./install --games=none` | Skip installing game packages |
@@ -106,9 +106,9 @@ the graphics-sensitive and larger games pending performance verification on the
 physical HP Stream.
 
 On the existing Debian 13 development VM, APT estimated additional installed
-space, including shared dependencies, of approximately 53 MiB for light,
-135 MiB for retro and 681 MiB for full. Adding chess to full brings the
-estimate to 685 MiB. These estimates include the SVG repair and the Alex4 data
+space, including shared dependencies, of approximately 43 MiB for light,
+124 MiB for retro and 670 MiB for full. Adding chess to full brings the
+estimate to 675 MiB. These estimates include the SVG repair and the Alex4 data
 packaging dependencies where applicable.
 
 Alex4 is supplied by the official Debian `contrib` archive. The retro and full
