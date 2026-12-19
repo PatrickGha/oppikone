@@ -24,6 +24,7 @@ grep -q 'fc-cache -f /usr/local/share/fonts/oppikone' "$work/plan"
 grep -q 'apt-get install.*librsvg2-common' "$work/games-light"
 for plan in "$work/games-light" "$work/games-retro" "$work/games-full"; do
     grep -q 'apt-get install.*aisleriot gnome-mines gnome-mahjongg $' "$plan"
+    grep -q 'install-retro-games.sh light' "$plan"
     if grep -Eq 'apt-get install.*(pacman|vitetris|quadrapassel|supertux|gnuchess|xboard|xblast|xgalaga|alex4)' "$plan"; then
         exit 1
     fi
@@ -31,6 +32,12 @@ done
 if grep -Eq 'apt-get install.*(gnome-mines|gnome-mahjongg|aisleriot)' "$work/games-none"; then
     exit 1
 fi
+if grep -q 'install-retro-games.sh light' "$work/games-none"; then
+    exit 1
+fi
+for game in adventure battleship breakout frogger hangman hunt-the-wumpus pacman pong robots rogue snake sokoban space-invaders star-trek tetris worm; do
+    grep -Fxq "$game" installer/desktop/PäätePelit
+done
 grep -q 'rm -f.*xblast-tnt.desktop.*oppikone/games/xblast-tnt.desktop' "$work/games-light"
 grep -q 'rm -f.*xgalaga-hyperspace.desktop.*oppikone/games/xgalaga-hyperspace.desktop' "$work/games-light"
 grep -q 'launch-gtk-game' "$work/games-light"

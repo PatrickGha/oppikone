@@ -183,6 +183,25 @@ class DesktopDefaultsTest(unittest.TestCase):
             desktop_defaults.remove_obsolete_shortcuts(desktop)
             self.assertTrue(shortcut.exists())
 
+    def test_terminal_game_list_on_existing_desktop(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            desktop = home / "Desktop"
+            desktop.mkdir()
+            source = home / "PäätePelit"
+            source.write_text("PäätePelit – Oppikone\npacman\ntetris\n", encoding="utf-8")
+            with patch.object(desktop_defaults, "TERMINAL_GAMES_LIST", source), \
+                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop):
+                desktop_defaults.sync_terminal_games_list(home)
+                destination = desktop / source.name
+                self.assertEqual(destination.read_bytes(), source.read_bytes())
+                source.write_text("PäätePelit – Oppikone\npacman\ntetris\nsnake\n", encoding="utf-8")
+                desktop_defaults.sync_terminal_games_list(home)
+                self.assertEqual(destination.read_bytes(), source.read_bytes())
+                destination.write_text("personal notes", encoding="utf-8")
+                desktop_defaults.sync_terminal_games_list(home)
+                self.assertEqual(destination.read_text(), "personal notes")
+
 
 if __name__ == "__main__":
     unittest.main()

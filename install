@@ -19,7 +19,7 @@ Käyttö: sudo ./install [--update | --dry-run | --local | --download]
 Asenna tai päivitä Oppikone tästä hakemistosta.
 --local     Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
 --download  Lataa uusin versio GitHubista ennen asennusta.
---games=none|light     Ohita pelien asennus tai asenna kolme peruspeliä (oletus light).
+--games=none|light     Ohita pelien asennus tai asenna perus- ja päätepelit (oletus light).
 HELP
 }
 

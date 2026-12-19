@@ -19,7 +19,7 @@ Asenna tai päivitä Oppikone Debian 13:ssa.
 --update               Päivitä olemassa oleva asennus tästä lähdekoodista.
 --local                Käytä tämän hakemiston lähdekoodia ilman GitHub-yhteyttä.
 --reset-progress USER  Varmuuskopioi tietokanta ja nollaa vain käyttäjän USER edistyminen.
---games=none|light     Ohita pelien asennus tai asenna kolme peruspeliä (oletus light).
+--games=none|light     Ohita pelien asennus tai asenna perus- ja päätepelit (oletus light).
 HELP
 }
 
@@ -90,8 +90,15 @@ source installer/modules/games.sh
 check_accounts
 check_desktop
 resolve_games
+system_rustup=false
+if [[ $(dpkg-query -W -f='${db:Status-Status}' rustup 2>/dev/null || true) == installed ]]; then
+    system_rustup=true
+fi
 install_packages
 install_games
+if [[ $games_profile == light ]] || "$system_rustup"; then
+    run bash "$repo/installer/modules/install-retro-games.sh" "$games_profile" "$system_rustup"
+fi
 configure_desktop
 configure_accounts
 install_learning_desktop

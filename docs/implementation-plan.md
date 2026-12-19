@@ -14,6 +14,9 @@ desktop has Firefox ESR with its Finnish language pack. The offline selection
 includes FeatherPad, QTerminal, nano, Tux Paint and the Finnish offline Python
 trainer Koodipaja. The games module installs Aisleriot, GNOME Mines and GNOME
 Mahjongg by default. Updates remove the retired game packages and their shortcuts.
+The 16 Rust terminal games are compiled from the pinned retro-games source and
+installed system-wide, with a Finnish PäätePelit command list on each desktop.
+Retain an inventory of build packages and cache sizes for future cleanup.
 
 Apply the Leech LXQt theme, visible menu button, BlueFeathers wallpaper and
 desktop application shortcuts before each account's first LXQt session after

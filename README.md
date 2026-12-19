@@ -93,15 +93,30 @@ and trusted through GVFS.
 
 Running `sudo ./install` on an existing installation removes the other game
 packages and their launcher overrides. The Pelit folder is synchronized at the
-next login. Use `sudo ./install --games=none` to skip installing the three
-remaining games. The selected preference is saved in `/etc/oppikone/games.conf`
-and respected by updates. Older retro and full selections now use the same
-three-game collection.
+next login. Use `sudo ./install --games=none` to skip installing games. The
+selected preference is saved in `/etc/oppikone/games.conf` and respected by
+updates. Older retro and full selections now use the same collection.
 
 The installer explicitly includes the Debian SVG loader `librsvg2-common`
 (0.4 MiB) to repair Mines and Mahjong graphics. Their launchers use Cairo for
 static game boards, matching the dark GTK appearance to the default Breeze Dark
 icons. The games run locally after installation.
+
+The default installation also builds all 16 terminal games from the
+[retro-games repository](https://github.com/iGentAI/retro-games) at revision
+`4c6cdffd43af0bd7c83022321c96f6bec9eebd8b`, using Rust 1.100.1 and the locked
+Cargo dependencies. Enter a game name such as `pacman`, `tetris`, `snake` or
+`battleship` from QTerminal. Each user receives a **PäätePelit** text file on
+their desktop listing every command. The executable files are installed in
+`/usr/local/lib/oppikone/retro-games/bin` and linked from `/usr/local/bin`.
+
+The installer keeps the isolated compiler, downloaded dependency sources and
+build outputs in `/var/cache/oppikone/retro-games`. It records newly installed
+build packages and their installed sizes in
+`/var/lib/oppikone-retro-games/added-packages.tsv`, and allocated disk usage in
+`/var/lib/oppikone-retro-games/storage.tsv`. See the
+[build storage inventory](docs/retro-games-storage.md) for the manual VM build
+and the files to account for during future cleanup.
 
 ## Kisakirjoittaja
 

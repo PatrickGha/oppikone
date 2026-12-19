@@ -16,6 +16,7 @@ APPLICATIONS = (
     "/usr/share/applications/qterminal.desktop",
 )
 GAME_APPLICATIONS = Path("/usr/local/share/oppikone/games")
+TERMINAL_GAMES_LIST = Path("/usr/local/share/oppikone/PäätePelit")
 PACKAGED_APPLICATIONS = Path("/usr/share/applications")
 GAME_MARKER = b"X-Oppikone-Game=true\n"
 TRAINER = ("/usr/local/share/applications/koodipaja.desktop",)
@@ -252,6 +253,18 @@ def sync_game_shortcuts(home):
     trust_shortcuts(desktop)
 
 
+def sync_terminal_games_list(home):
+    if not TERMINAL_GAMES_LIST.is_file():
+        return
+    destination = desktop_directory(home) / TERMINAL_GAMES_LIST.name
+    if destination.is_symlink():
+        return
+    if not destination.exists() or (destination.is_file() and
+            destination.read_bytes().startswith("PäätePelit – Oppikone\n".encode())):
+        if not destination.is_file() or destination.read_bytes() != TERMINAL_GAMES_LIST.read_bytes():
+            shutil.copyfile(TERMINAL_GAMES_LIST, destination)
+
+
 if __name__ == "__main__":
     home = Path.home()
     config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
@@ -259,3 +272,4 @@ if __name__ == "__main__":
     migrate_trainer_shortcuts(config, home)
     migrate_writing_shortcut(config, home)
     sync_game_shortcuts(home)
+    sync_terminal_games_list(home)

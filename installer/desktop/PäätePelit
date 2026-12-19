@@ -1,0 +1,23 @@
+PäätePelit – Oppikone
+
+Avaa Pääte (QTerminal), kirjoita pelin nimi ja paina Enter.
+Voit lopettaa pelin sen omalla lopetusnäppäimellä tai painamalla Ctrl+C.
+
+adventure
+battleship
+breakout
+frogger
+hangman
+hunt-the-wumpus
+pacman
+pong
+robots
+rogue
+snake
+sokoban
+space-invaders
+star-trek
+tetris
+worm
+
+Lähde: https://github.com/iGentAI/retro-games (MIT)

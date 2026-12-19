@@ -31,7 +31,11 @@ install_learning_desktop() {
     run install -d -m 0755 "$font_destination"
     run install -m 0644 "$repo"/installer/fonts/{*.ttf,*.txt,README.md} "$font_destination/"
     run fc-cache -f "$font_destination"
-    run bash "$repo/trainer/build.sh" /usr/local/lib/oppikone/trainer
+    if "$system_rustup"; then
+        run env RUSTC=/var/cache/oppikone/retro-games/rustc bash "$repo/trainer/build.sh" /usr/local/lib/oppikone/trainer
+    else
+        run bash "$repo/trainer/build.sh" /usr/local/lib/oppikone/trainer
+    fi
     run install -m 0644 "$repo/installer/desktop/koodipaja.desktop" /usr/local/share/applications/
     local destination=/usr/local/share/oppikone/wallpapers
     run install -d -m 0755 "$destination"
