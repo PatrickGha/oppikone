@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-Oppikone-Game=true
+Type=Application
+Name=Trigger Rally
+Name[fi]=Trigger Rally
+Comment=Ralliautoilu.
+Comment[fi]=Ralliautoilu.
+Exec=/usr/games/trigger-rally
+TryExec=/usr/games/trigger-rally
+Icon=trigger-rally
+Terminal=false
+Categories=Game;SportsGame;

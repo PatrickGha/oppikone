@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-Oppikone-Game=true
+Type=Application
+Name=Holotz's Castle
+Name[fi]=Holotz's Castle
+Comment=Tasohyppelyseikkailu.
+Comment[fi]=Tasohyppelyseikkailu.
+Exec=/usr/games/holotz-castle
+TryExec=/usr/games/holotz-castle
+Icon=holotz-castle
+Terminal=false
+Categories=Game;ArcadeGame;

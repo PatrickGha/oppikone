@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-Oppikone-Game=true
+Type=Application
+Name=FreeCol
+Name[fi]=FreeCol
+Comment=Vuoropohjainen strategiapeli.
+Comment[fi]=Vuoropohjainen strategiapeli.
+Exec=/usr/games/freecol
+TryExec=/usr/games/freecol
+Icon=freecol
+Terminal=false
+Categories=Game;StrategyGame;

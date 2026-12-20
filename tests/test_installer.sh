@@ -30,7 +30,7 @@ awk '/systemctl restart oppikone.service/ {installed=1} /apt-get autoremove/ {if
 ./install --dry-run --games=full --chess > "$work/games-full"
 grep -q 'apt-get install.*librsvg2-common' "$work/games-light"
 for plan in "$work/games-light" "$work/games-retro" "$work/games-full"; do
-    grep -q 'apt-get install.*aisleriot gnome-mines gnome-mahjongg $' "$plan"
+    grep -q 'apt-get install.*aisleriot gnome-mines gnome-mahjongg holotz-castle trigger-rally freecol c-evo-dh-gtk2 $' "$plan"
     grep -q 'install-retro-games.sh light' "$plan"
     if grep -Eq 'apt-get install.*(pacman|vitetris|quadrapassel|supertux|gnuchess|xboard|xblast|xgalaga|alex4)' "$plan"; then
         exit 1
@@ -73,6 +73,14 @@ grep -q 'org.gnome.Mines.desktop' "$work/games-light"
                 $'installed\tgnome-mines\tgames' \
                 $'installed\tgnome-mahjongg\tgames' \
                 $'installed\tgnome-mahjongg-data\tgames' \
+                $'installed\tholotz-castle\tgames' \
+                $'installed\tholotz-castle-data\tgames' \
+                $'installed\ttrigger-rally\tgames' \
+                $'installed\ttrigger-rally-data\tgames' \
+                $'installed\tfreecol\tgames' \
+                $'installed\tc-evo-dh-gtk2\tgames' \
+                $'installed\tc-evo-dh-data\tgames' \
+                $'installed\tc-evo-dh-stdai\tgames' \
                 $'installed\txblast-tnt\tgames' \
                 $'installed\txblast-tnt-images\tgames' \
                 $'installed\talex4-data\tnon-free/misc' \

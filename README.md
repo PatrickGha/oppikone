@@ -85,8 +85,9 @@ To choose the DarkStreaks wallpaper, open desktop preferences and select
 
 ## Offline games
 
-The games module installs Pasianssi (Aisleriot), Miinaharava (GNOME Mines) and
-Mahjong (GNOME Mahjongg) with `--no-install-recommends`. Finnish launchers
+The games module installs Pasianssi (Aisleriot), Miinaharava (GNOME Mines),
+Mahjong (GNOME Mahjongg), Holotz's Castle, Trigger Rally, FreeCol and
+C-evo: Distant Horizon with `--no-install-recommends`. Finnish launchers
 appear under **Pelit** in LXQt and together in the **Pelit** folder on each
 user's desktop after login. The installer marks each supplied shortcut executable
 and trusted through GVFS.

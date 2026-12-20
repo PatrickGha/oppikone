@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-Oppikone-Game=true
+Type=Application
+Name=C-evo: Distant Horizon
+Name[fi]=C-evo: Distant Horizon
+Comment=Rakenna sivilisaatio vuoropohjaisessa strategiapelissä.
+Comment[fi]=Rakenna sivilisaatio vuoropohjaisessa strategiapelissä.
+Exec=/usr/games/c-evo-launch-gtk2 %f
+TryExec=/usr/games/c-evo-launch-gtk2
+Icon=c-evo-dh
+Terminal=false
+Categories=Game;StrategyGame;

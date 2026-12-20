@@ -12,8 +12,9 @@ The tracked manifests install LXQt core with Openbox, LightDM and its GTK
 greeter, Breeze icons, LXQt power management, UPower and brightnessctl. The
 desktop has Firefox ESR with its Finnish language pack. The offline selection
 includes FeatherPad, QTerminal, nano and the Finnish offline Python
-trainer Koodipaja. The games module installs Aisleriot, GNOME Mines and GNOME
-Mahjongg by default. Updates remove the retired game packages and their shortcuts.
+trainer Koodipaja. The games module installs Aisleriot, GNOME Mines, GNOME
+Mahjongg, Holotz's Castle, Trigger Rally, FreeCol and C-evo: Distant Horizon by
+default. Updates remove the retired game packages and their shortcuts.
 The 16 Rust terminal games are compiled from the pinned retro-games source and
 installed system-wide, with a Finnish PäätePelit command list on each desktop.
 Record build packages and cache sizes, then remove build-only dependencies and
