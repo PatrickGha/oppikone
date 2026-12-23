@@ -3,10 +3,9 @@
 import hashlib
 import os
 from pathlib import Path
-import shutil
+import subprocess
 import sys
 import tempfile
-from urllib.request import urlopen
 import zipfile
 
 
@@ -22,8 +21,8 @@ def install(destination):
                 return
     # The published ZIP contains several other wallpapers. Only extract Bliss.
     with tempfile.TemporaryFile() as archive:
-        with urlopen(URL, timeout=30) as response:
-            shutil.copyfileobj(response, archive)
+        subprocess.run(["wget", "--quiet", "--tries=2", "--timeout=30", "-O", "-", URL],
+                       stdout=archive, check=True)
         archive.seek(0)
         with zipfile.ZipFile(archive) as collection:
             picture = collection.read(MEMBER)

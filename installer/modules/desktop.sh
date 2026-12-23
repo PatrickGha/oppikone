@@ -41,6 +41,10 @@ install_learning_desktop() {
     run install -d -m 0755 "$destination"
     run install -m 0644 "$repo"/installer/wallpapers/{BlueFeathers,DarkStreaks}.png "$destination/"
     run install -m 0644 "$repo"/installer/wallpapers/{README.md,COPYING} "$destination/"
+    if ! command -v wget >/dev/null; then
+        run env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends wget
+        run apt-mark auto wget
+    fi
     if ! run python3 -B "$repo/installer/wallpapers/install-bliss.py" "$destination/Bliss.jpg"; then
         printf '%s\n' 'Bliss-taustakuvan lataus epäonnistui. Uusi yritys seuraavassa päivityksessä.' >&2
     fi

@@ -206,6 +206,26 @@ class DesktopDefaultsTest(unittest.TestCase):
                 desktop_defaults.sync_terminal_games_list(home)
                 self.assertEqual(destination.read_text(), "personal notes")
 
+    def test_bliss_replaces_previous_default_but_preserves_custom_wallpaper(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            wallpapers = home / "wallpapers"
+            wallpapers.mkdir()
+            bliss = wallpapers / "Bliss.jpg"
+            bliss.touch()
+            old = wallpapers / "BlueFeathers.png"
+            with patch.object(desktop_defaults, "WALLPAPERS", wallpapers):
+                for name, wallpaper, expected in (
+                    ("default", old, bliss), ("personal", home / "custom.jpg", home / "custom.jpg")
+                ):
+                    config = home / name
+                    settings = config / "pcmanfm-qt/lxqt/settings.conf"
+                    settings.parent.mkdir(parents=True)
+                    settings.write_text(f"[Desktop]\nWallpaper={wallpaper}\nWallpaperMode=zoom\n")
+                    desktop_defaults.migrate_default_wallpaper(config)
+                    self.assertIn(f"Wallpaper={expected}\n", settings.read_text())
+                    self.assertIn("WallpaperMode=zoom\n", settings.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()
