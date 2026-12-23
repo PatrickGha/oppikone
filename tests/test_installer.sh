@@ -17,6 +17,11 @@ grep -q 'typing_dialog.py' "$work/plan"
 grep -q 'UbuntuMono-Regular.ttf' "$work/plan"
 grep -q 'OpenSans-Regular.ttf' "$work/plan"
 grep -q 'fc-cache -f /usr/local/share/fonts/oppikone' "$work/plan"
+grep -q 'systemctl enable oppikone-network.service' "$work/plan"
+grep -q 'systemctl restart oppikone-network.service' "$work/plan"
+if grep -Eq 'useradd .*oppivanhempi[12]' "$work/plan"; then
+    exit 1
+fi
 if grep -Eq 'apt-get install.*(^| )tuxpaint( |$)' "$work/plan"; then
     exit 1
 fi
@@ -30,7 +35,7 @@ awk '/systemctl restart oppikone.service/ {installed=1} /apt-get autoremove/ {if
 ./install --dry-run --games=full --chess > "$work/games-full"
 grep -q 'apt-get install.*librsvg2-common' "$work/games-light"
 for plan in "$work/games-light" "$work/games-retro" "$work/games-full"; do
-    grep -q 'apt-get install.*aisleriot gnome-mines gnome-mahjongg holotz-castle trigger-rally freecol c-evo-dh-gtk2 $' "$plan"
+    grep -q 'apt-get install.*aisleriot gnome-mines gnome-mahjongg holotz-castle trigger-rally c-evo-dh-gtk2 $' "$plan"
     grep -q 'install-retro-games.sh light' "$plan"
     if grep -Eq 'apt-get install.*(pacman|vitetris|quadrapassel|supertux|gnuchess|xboard|xblast|xgalaga|alex4)' "$plan"; then
         exit 1
@@ -95,7 +100,7 @@ grep -q 'org.gnome.Mines.desktop' "$work/games-light"
     run() { printf '%s ' "$@"; printf '\n'; }
     remove_retired_games
 ) > "$work/games-removal"
-grep -q 'apt-get remove -y --no-auto-remove xblast-tnt xblast-tnt-images alex4-data other-game $' "$work/games-removal"
+grep -q 'apt-get remove -y --no-auto-remove freecol xblast-tnt xblast-tnt-images alex4-data other-game $' "$work/games-removal"
 
 (
     source installer/modules/cleanup.sh

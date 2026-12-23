@@ -13,7 +13,7 @@ greeter, Breeze icons, LXQt power management, UPower and brightnessctl. The
 desktop has Firefox ESR with its Finnish language pack. The offline selection
 includes FeatherPad, QTerminal, nano and the Finnish offline Python
 trainer Koodipaja. The games module installs Aisleriot, GNOME Mines, GNOME
-Mahjongg, Holotz's Castle, Trigger Rally, FreeCol and C-evo: Distant Horizon by
+Mahjongg, Holotz's Castle, Trigger Rally and C-evo: Distant Horizon by
 default. Updates remove the retired game packages and their shortcuts.
 The 16 Rust terminal games are compiled from the pinned retro-games source and
 installed system-wide, with a Finnish PäätePelit command list on each desktop.
@@ -38,26 +38,24 @@ dated APT snapshot to reproduce a historical package set.
 
 ## Accounts, progress and internet
 
-Four standard family accounts each have an independent profile. Children use
+The two child accounts and Ville each have an independent profile. Children use
 a normal Debian LXQt session. They can close or skip Kisakirjoittaja at any point and
 open the terminal, files, applications and games directly from the desktop.
-Parents have normal internet access without sudo, and the maintenance
-administrator retains normal internet and administrative access.
+Both parents share Ville's existing administrative account. Retire the older
+parent accounts and archive their home directories privately for the administrator.
 
-The target policy is continuous internet denial for child accounts, regardless
-of learning activity. The current installer leaves Debian networking in effect
-while the policy is pending. Design and test account-level enforcement in a
-disposable VM before adding it to the installer or enabling it on the HP Stream.
-Verify child denial through browsers, terminal clients, IPv4 and IPv6, DNS and
-shared services, including after relogin and reboot. Verify normal parent and
-administrator access, including maintenance SSH, before and after each VM
-test. Keep all networking policy independent of Oppikone progress and uptime.
+The installer enables an nftables inet output rule using the two child UIDs.
+The systemd service restores it at boot. The administrator can temporarily allow
+or block access using `oppikone-internet`; NetworkManager changes from the child
+accounts require administrator authentication through polkit. Verify the policy
+with IPv4, IPv6, DNS and terminal clients, plus continued administrator SSH and
+local app access. Keep the network policy independent of learning progress.
 
 A systemd-managed unprivileged Python service owns SQLite. The kernel supplies
 the UID of each Unix socket peer, which the service maps to the Linux account.
 The LXQt login entry checks the child's autostart setting through this service.
-Either parent can disable or re-enable autostart for both children in Kisakirjoittaja.
-All four accounts can launch the app manually from the menu. Start with one
+Ville can disable or re-enable autostart for both children in Kisakirjoittaja.
+All three accounts can launch the app manually from the menu. Start with one
 lightweight Tkinter process per open window and keep the service local and
 offline. Measure actual memory and disk usage on Debian before expanding the
 package list.
@@ -86,7 +84,7 @@ repetition schedule. Both apps use a shared Tk theme and install system-wide.
 2. Run the installer on a fresh minimal Debian VM or disposable snapshot with
    2 GB RAM and a 32 GB disk. Test dry-run, fresh install, rerun, update and
    targeted reset. Verify the administrative SSH path before and after.
-3. Exercise all four LXQt sessions. Confirm child-only autostart and parent
+3. Exercise all three LXQt sessions. Confirm child-only autostart and parent
    controls, role isolation, independent progress, typing metrics and recovery
    after service restart. With the app closed or its service stopped, verify
    the desktop, terminal, files and games remain usable. Play each game

@@ -4,5 +4,4 @@ gnome-mines
 gnome-mahjongg
 holotz-castle
 trigger-rally
-freecol
 c-evo-dh-gtk2

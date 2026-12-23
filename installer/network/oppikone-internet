@@ -1,0 +1,45 @@
+#!/bin/bash
+# Administrator control of the two children's locally generated IP traffic.
+set -euo pipefail
+if [[ $EUID != 0 ]]; then
+    printf '%s\n' 'Tarvitaan ylläpitäjän oikeudet. Käytä sudo- tai pkexec-komentoa.' >&2
+    exit 1
+fi
+if [[ $# != 1 ]]; then
+    printf '%s\n' 'Käyttö: oppikone-internet block|allow|status' >&2
+    exit 2
+fi
+
+case $1 in
+    block)
+        first_uid=$(/usr/bin/id -u oppilapsi1)
+        second_uid=$(/usr/bin/id -u oppilapsi2)
+        [[ $first_uid -gt 0 && $second_uid -gt 0 && $first_uid != "$second_uid" ]]
+        # Only the managed table is replaced, in one atomic transaction.
+        /usr/sbin/nft -f - <<RULES
+destroy table inet oppikone_children
+table inet oppikone_children {
+    chain output {
+        type filter hook output priority filter; policy accept;
+        meta skuid { $first_uid, $second_uid } counter reject
+    }
+}
+RULES
+        printf '%s\n' 'Lasten internetyhteys on estetty.'
+        ;;
+    allow)
+        /usr/sbin/nft destroy table inet oppikone_children
+        printf '%s\n' 'Lasten internetyhteys on sallittu seuraavaan estoon tai uudelleenkäynnistykseen asti.'
+        ;;
+    status)
+        if /usr/sbin/nft list table inet oppikone_children 2>/dev/null; then
+            printf '%s\n' 'Lasten internetyhteys on estetty.'
+        else
+            printf '%s\n' 'Lasten internetyhteys on sallittu.'
+        fi
+        ;;
+    *)
+        printf '%s\n' 'Käyttö: oppikone-internet block|allow|status' >&2
+        exit 2
+        ;;
+esac

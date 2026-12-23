@@ -1,0 +1,8 @@
+// NetworkManager manages the shared network connection. Only an administrator
+// may authorize networking changes made from a child account.
+polkit.addRule(function(action, subject) {
+    if (subject.isInGroup("oppikone-child") &&
+        action.id.indexOf("org.freedesktop.NetworkManager.") === 0) {
+        return polkit.Result.AUTH_ADMIN;
+    }
+});

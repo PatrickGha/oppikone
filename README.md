@@ -21,15 +21,15 @@ installer creates the accounts locked, with separate home directories.
 | --- | --- |
 | `oppilapsi1` | Child |
 | `oppilapsi2` | Child |
-| `oppivanhempi1` | Parent |
-| `oppivanhempi2` | Parent |
+| `ville` | Administrator and parent |
 
-Parent accounts are standard Linux users with a separate Oppikone role.
-Use the existing administrative account for maintenance. Existing non-root
+Ville is the existing administrative account for both parents and maintenance.
+Updates retire the former two parent accounts and archive their home directories
+under `/var/backups/oppikone-retired-users`, accessible only to root. Existing non-root
 members of Debian's `sudo` group also receive a Kisakirjoittaja profile and
 can manage the app's child autostart setting. The installer leaves
-SSH configuration, authorized keys, and existing administrative memberships
-alone. It refuses to adopt a conflicting username without its expected role
+SSH configuration, authorized keys, and existing administrator memberships
+alone. Child accounts use standard user privileges. It refuses to adopt a conflicting username without its expected role
 group or to replace a different selected display manager.
 
 ## Update or reset
@@ -86,7 +86,7 @@ To choose the DarkStreaks wallpaper, open desktop preferences and select
 ## Offline games
 
 The games module installs Pasianssi (Aisleriot), Miinaharava (GNOME Mines),
-Mahjong (GNOME Mahjongg), Holotz's Castle, Trigger Rally, FreeCol and
+Mahjong (GNOME Mahjongg), Holotz's Castle, Trigger Rally and
 C-evo: Distant Horizon with `--no-install-recommends`. Finnish launchers
 appear under **Pelit** in LXQt and together in the **Pelit** folder on each
 user's desktop after login. The installer marks each supplied shortcut executable
@@ -173,11 +173,23 @@ The installer installs the bundled fonts system-wide. See
 Koodipaja provides offline Finnish Python programming lessons from beginner
 to advanced topics, including spaced repetition.
 
-The target network policy is no internet access for children and normal
-internet access for parents and the maintenance administrator. The installer
-currently leaves Debian's network policy in effect. Use the current build for
-development and VM testing. Child internet isolation needs separate VM
-validation before family deployment.
+The installer enables an nftables firewall rule for both child UIDs covering
+IPv4 and IPv6, including IP traffic over loopback. Local Unix sockets used by
+the learning apps remain available. The rule is restored at boot and on updates.
+NetworkManager configuration changes from a child account require administrator
+authentication. Ville can temporarily allow access for both children, restore
+the block or check its status from a terminal.
+
+```sh
+sudo oppikone-internet allow
+sudo oppikone-internet block
+sudo oppikone-internet status
+```
+
+From a child's LXQt session, `pkexec /usr/local/sbin/oppikone-internet allow`
+uses the administrator authentication dialog. A reboot restores the block.
+The firewall applies independently of application progress and leaves Ville's
+network and maintenance SSH access available.
 
 Run the developer tests on CachyOS with:
 

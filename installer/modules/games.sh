@@ -23,8 +23,8 @@ remove_retired_games() {
     while IFS=$'\t' read -r status package section; do
         [[ $status == installed ]] || continue
         case $package in
-            aisleriot|aisleriot-*|gnome-mines|gnome-mines-*|gnome-mahjongg|gnome-mahjongg-*|holotz-castle|holotz-castle-data|trigger-rally|trigger-rally-data|freecol|c-evo-dh-gtk2|c-evo-dh-data|c-evo-dh-stdai|c-evo-map-gen) continue ;;
-            alex4|alex4-data|alienblaster*|amoebax*|bomberclone*|frozen-bubble*|gnuchess*|lbreakouthd*|pacman.c|pacman4console|pingus*|quadrapassel|ri-li*|supertux*|trophy*|vitetris|xblast-tnt*|xboard|xgalaga|xmoto*|xscavenger|xsok)
+            aisleriot|aisleriot-*|gnome-mines|gnome-mines-*|gnome-mahjongg|gnome-mahjongg-*|holotz-castle|holotz-castle-data|trigger-rally|trigger-rally-data|c-evo-dh-gtk2|c-evo-dh-data|c-evo-dh-stdai|c-evo-map-gen) continue ;;
+            alex4|alex4-data|alienblaster*|amoebax*|bomberclone*|freecol|frozen-bubble*|gnuchess*|lbreakouthd*|pacman.c|pacman4console|pingus*|quadrapassel|ri-li*|supertux*|trophy*|vitetris|xblast-tnt*|xboard|xgalaga|xmoto*|xscavenger|xsok)
                 retired_packages+=("$package") ;;
             *)
                 case $section in
@@ -53,7 +53,7 @@ install_games() {
     run install -d -m 0755 /usr/local/share/applications "$games_directory"
     for launcher in \
         alex4.desktop alienblaster.desktop amoebax.desktop bomberclone.desktop \
-        frozen-bubble.desktop io.github.petitlapin.Li-ri.desktop lbreakouthd.desktop \
+        freecol.desktop frozen-bubble.desktop io.github.petitlapin.Li-ri.desktop lbreakouthd.desktop \
         oppikone-pacman-c.desktop org.gnome.Quadrapassel.desktop pacman4console.desktop \
         pingus.desktop supertux2.desktop trophy.desktop vitetris.desktop \
         xblast-tnt.desktop xblast-tnt-mini.desktop xblast-tnt-smpf.desktop \
@@ -67,7 +67,6 @@ install_games() {
         gnome-mahjongg:org.gnome.Mahjongg.desktop \
         holotz-castle:holotz-castle.desktop \
         trigger-rally:trigger-rally.desktop \
-        freecol:freecol.desktop \
         c-evo-dh-gtk2:net.sourceforge.c-evo-dh-gtk2.desktop; do
         package=${entry%%:*}
         launcher=${entry#*:}

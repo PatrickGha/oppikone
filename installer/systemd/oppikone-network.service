@@ -1,0 +1,12 @@
+[Unit]
+Description=Oppikone child internet restriction
+After=local-fs.target nftables.service
+Before=systemd-user-sessions.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/oppikone-internet block
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
