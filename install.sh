@@ -89,8 +89,10 @@ source installer/modules/games.sh
 source installer/modules/cleanup.sh
 source installer/modules/network.sh
 
+resolve_child_accounts
 check_accounts
 check_desktop
+save_child_accounts
 resolve_games
 system_rustup=false
 if [[ $(dpkg-query -W -f='${db:Status-Status}' rustup 2>/dev/null || true) == installed ]]; then

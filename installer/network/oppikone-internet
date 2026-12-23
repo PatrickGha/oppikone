@@ -12,8 +12,13 @@ fi
 
 case $1 in
     block)
-        first_uid=$(/usr/bin/id -u oppilapsi1)
-        second_uid=$(/usr/bin/id -u oppilapsi2)
+        mapfile -t children < /etc/oppikone/children.conf
+        [[ ${#children[@]} == 2 && ${children[0]} != "${children[1]}" ]]
+        for username in "${children[@]}"; do
+            /usr/bin/id -nG "$username" | /usr/bin/tr ' ' '\n' | /usr/bin/grep -Fxq oppikone-child
+        done
+        first_uid=$(/usr/bin/id -u "${children[0]}")
+        second_uid=$(/usr/bin/id -u "${children[1]}")
         [[ $first_uid -gt 0 && $second_uid -gt 0 && $first_uid != "$second_uid" ]]
         # Only the managed table is replaced, in one atomic transaction.
         /usr/sbin/nft -f - <<RULES

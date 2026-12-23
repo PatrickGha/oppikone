@@ -20,9 +20,9 @@ installed system-wide, with a Finnish PäätePelit command list on each desktop.
 Record build packages and cache sizes, then remove build-only dependencies and
 cache files after the complete installation.
 
-Apply the Leech LXQt theme, visible menu button, BlueFeathers wallpaper and
+Apply the Leech LXQt theme, visible menu button, Microsoft Bliss wallpaper and
 desktop application shortcuts before each account's first LXQt session after
-installation or update. Provide DarkStreaks as an alternate wallpaper and
+installation or update. Provide BlueFeathers and DarkStreaks as alternate wallpapers and
 preserve subsequent user customizations. Koodipaja provides structured Python
 practice and a locally generated curriculum database on fresh installs and updates.
 Trust the installed copies of application shortcuts individually through GVFS.
@@ -38,7 +38,10 @@ dated APT snapshot to reproduce a historical package set.
 
 ## Accounts, progress and internet
 
-The two child accounts and Ville each have an independent profile. Children use
+Prompt for two child usernames on a new installation, save them in the
+root-owned account configuration and reuse them on later updates. Older
+installations adopt their existing child accounts. The two children and Ville
+each have an independent profile. Children use
 a normal Debian LXQt session. They can close or skip Kisakirjoittaja at any point and
 open the terminal, files, applications and games directly from the desktop.
 Both parents share Ville's existing administrative account. Retire the older

@@ -1,8 +1,64 @@
-# These generic names are stable across reinstalls. The installer only adopts
-# accounts already marked with the matching Oppikone role group.
-family_accounts=(oppilapsi1 oppilapsi2)
+# The selected login names are stored outside the source tree. Existing
+# Oppikone child accounts are adopted when an older installation is updated.
+children_config=/etc/oppikone/children.conf
+family_accounts=()
 family_roles=(oppikone-child oppikone-child)
 retired_parents=(oppivanhempi1 oppivanhempi2)
+
+valid_child_username() {
+    local username=$1
+    [[ $username =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || return 1
+    case $username in root|ville|oppikone-service|oppivanhempi1|oppivanhempi2) return 1 ;; esac
+    if getent passwd "$username" >/dev/null; then
+        id -nG "$username" | tr ' ' '\n' | grep -Fxq oppikone-child
+    else
+        ! getent group "$username" >/dev/null
+    fi
+}
+
+resolve_child_accounts() {
+    local members username
+    if [[ -f $children_config ]]; then
+        mapfile -t family_accounts < "$children_config"
+    else
+        # Older installations have the child names in the existing role group.
+        members=$(getent group oppikone-child | cut -d: -f4 || true)
+        if [[ -n $members ]]; then
+            IFS=',' read -r -a family_accounts <<< "$members"
+        fi
+        if "$dry_run"; then
+            # Preview a fresh install without asking for names or writing them.
+            for username in oppilapsi1 oppilapsi2; do
+                if ((${#family_accounts[@]} < 2)) && [[ " ${family_accounts[*]} " != *" $username "* ]]; then
+                    family_accounts+=("$username")
+                fi
+            done
+        else
+            while ((${#family_accounts[@]} < 2)); do
+                [[ -t 0 ]] || die 'Anna lasten käyttäjätunnukset suorittamalla sudo ./install päätteessä.'
+                read -r -p "Lapsen $((${#family_accounts[@]} + 1)) käyttäjätunnus: " username || die 'Käyttäjätunnuksen syöttö keskeytettiin.'
+                if valid_child_username "$username" && [[ " ${family_accounts[*]} " != *" $username "* ]]; then
+                    family_accounts+=("$username")
+                else
+                    printf '%s\n' 'Valitse vapaa, yksilöllinen käyttäjätunnus, jossa on pienet aakkoset, numerot, _ tai -.' >&2
+                fi
+            done
+        fi
+    fi
+    [[ ${#family_accounts[@]} == 2 && ${family_accounts[0]} != "${family_accounts[1]}" ]] ||
+        die 'Oppikone tarvitsee kaksi eri lasten käyttäjätunnusta.'
+    for username in "${family_accounts[@]}"; do
+        valid_child_username "$username" || die "Virheellinen tai varattu käyttäjätunnus: $username"
+    done
+}
+
+save_child_accounts() {
+    if [[ ! -f $children_config ]]; then
+        run install -d -m 0755 "$(dirname "$children_config")"
+        run bash -c 'printf "%s\n" "$2" "$3" > "$1.new" && chmod 0644 "$1.new" && mv -fT "$1.new" "$1"' _ \
+            "$children_config" "${family_accounts[@]}"
+    fi
+}
 
 check_accounts() {
     local index username group

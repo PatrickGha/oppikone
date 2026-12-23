@@ -41,6 +41,9 @@ install_learning_desktop() {
     run install -d -m 0755 "$destination"
     run install -m 0644 "$repo"/installer/wallpapers/{BlueFeathers,DarkStreaks}.png "$destination/"
     run install -m 0644 "$repo"/installer/wallpapers/{README.md,COPYING} "$destination/"
+    if ! run python3 -B "$repo/installer/wallpapers/install-bliss.py" "$destination/Bliss.jpg"; then
+        printf '%s\n' 'Bliss-taustakuvan lataus epäonnistui. Uusi yritys seuraavassa päivityksessä.' >&2
+    fi
     run install -m 0644 "$repo/installer/desktop/nano.desktop" /usr/local/share/applications/
     # Retire the visual coding application from previous installations.
     run rm -f /usr/local/lib/oppikone/coding.py /usr/local/share/applications/koodipolku.desktop

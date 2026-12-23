@@ -13,14 +13,18 @@ to the target machine and run the installer in that directory.
 sudo ./install
 ```
 
-Reboot to load the Finnish keyboard layout and the LXQt/LightDM session.
-Set each family's local password interactively with `sudo passwd USER`. The
-installer creates the accounts locked, with separate home directories.
+On a new installation, the installer prompts for both children's Linux login
+names. It saves the selected names in `/etc/oppikone/children.conf`; later
+updates reuse them, including for the internet restrictions. Existing Oppikone
+child accounts are adopted on upgrade. Set each local password interactively
+with `sudo passwd USER`. The installer creates new accounts locked, with
+separate home directories. Reboot to load the Finnish keyboard layout and the
+LXQt/LightDM session.
 
 | Account | Oppikone role |
 | --- | --- |
-| `oppilapsi1` | Child |
-| `oppilapsi2` | Child |
+| First chosen username | Child |
+| Second chosen username | Child |
 | `ville` | Administrator and parent |
 
 Ville is the existing administrative account for both parents and maintenance.
@@ -60,7 +64,7 @@ Reset makes a private SQLite backup and clears the named profile's learning
 progress. SQLite state and backups live in `/var/lib/oppikone`.
 
 ```sh
-sudo ./install.sh --reset-progress oppilapsi1
+sudo ./install.sh --reset-progress CHILD_USERNAME
 ```
 
 Keep state, real household data, credentials and keys outside Git.
@@ -69,7 +73,7 @@ Keep state, real household data, credentials and keys outside Git.
 
 After an install or update, sign out of LXQt and sign back in (or reboot).
 Each account gets the Leech theme, a visible **Valikko** launcher, and the
-BlueFeathers wallpaper the first time it enters LXQt with these defaults.
+Microsoft's Bliss wallpaper the first time it enters LXQt with these defaults.
 Desktop shortcuts include Kisakirjoittaja, Koodipaja and QTerminal,
 alongside Home and Trash. The **Pelit** folder contains executable, individually
 trusted shortcuts to the installed graphical game collection. The folder is
@@ -80,8 +84,9 @@ shortcuts at the next LXQt login. Older default FeatherPad, Nano, Computer and
 Network shortcuts are also migrated.
 The defaults also apply to new users. Later logins and installer reruns preserve
 personal desktop customization.
-To choose the DarkStreaks wallpaper, open desktop preferences and select
-`/usr/local/share/oppikone/wallpapers/DarkStreaks.png`.
+The installer downloads Microsoft's official high-resolution Bliss version for
+the default background. BlueFeathers and DarkStreaks remain available under
+`/usr/local/share/oppikone/wallpapers/` in desktop preferences.
 
 ## Offline games
 

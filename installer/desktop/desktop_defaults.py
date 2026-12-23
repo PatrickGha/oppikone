@@ -143,8 +143,11 @@ def apply_defaults(config, home):
             "fancymenu": {"ownIcon": "true", "icon": "/usr/share/lxqt/themes/Leech/mainmenu.svg",
                           "showText": "true", "text": "Valikko"},
         })
+        wallpaper = WALLPAPERS / "Bliss.jpg"
+        if not wallpaper.is_file():
+            wallpaper = WALLPAPERS / "BlueFeathers.png"
         desktop_settings.update({
-            "Wallpaper": str(WALLPAPERS / "BlueFeathers.png"),
+            "Wallpaper": str(wallpaper),
             "WallpaperMode": "zoom", "PerScreenWallpaper": "false",
             "SlideShowInterval": "0",
         })
@@ -158,6 +161,25 @@ def apply_defaults(config, home):
     remove_obsolete_shortcuts(desktop)
     trust_shortcuts(desktop)
     migration_marker.touch()
+
+
+def migrate_default_wallpaper(config):
+    marker = config / "oppikone/bliss-wallpaper-v1"
+    bliss = WALLPAPERS / "Bliss.jpg"
+    settings = config / "pcmanfm-qt/lxqt/settings.conf"
+    if marker.exists() or not bliss.is_file() or not settings.is_file():
+        return
+    entry = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
+    try:
+        entry.read(settings, encoding="utf-8")
+    except configparser.Error:
+        return
+    # Migrate the former bundled default while respecting manually selected
+    # wallpapers. A failed download is retried at the next installation.
+    if entry.get("Desktop", "Wallpaper", fallback="") == str(WALLPAPERS / "BlueFeathers.png"):
+        configure_file(settings, settings, {"Desktop": {"Wallpaper": str(bliss)}})
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
 
 
 def migrate_trainer_shortcuts(config, home):
@@ -269,6 +291,7 @@ if __name__ == "__main__":
     home = Path.home()
     config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     apply_defaults(config, home)
+    migrate_default_wallpaper(config)
     migrate_trainer_shortcuts(config, home)
     migrate_writing_shortcut(config, home)
     remove_obsolete_shortcuts(desktop_directory(home), RETIRED_TUX_PAINT)

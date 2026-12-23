@@ -17,6 +17,7 @@ grep -q 'typing_dialog.py' "$work/plan"
 grep -q 'UbuntuMono-Regular.ttf' "$work/plan"
 grep -q 'OpenSans-Regular.ttf' "$work/plan"
 grep -q 'fc-cache -f /usr/local/share/fonts/oppikone' "$work/plan"
+grep -q 'install-bliss.py.*Bliss.jpg' "$work/plan"
 grep -q 'systemctl enable oppikone-network.service' "$work/plan"
 grep -q 'systemctl restart oppikone-network.service' "$work/plan"
 if grep -Eq 'useradd .*oppivanhempi[12]' "$work/plan"; then
@@ -125,15 +126,16 @@ grep -q 'reset oppilapsi1' "$work/reset-plan"
 (
     source installer/modules/accounts.sh
     source installer/modules/progress.sh
+    family_accounts=(aino eero)
     repo=$PWD
     installed_state="$work/state"
     installed_program="$work/progress.py"
     getent() {
         case "$*" in
-            'group sudo') printf '%s\n' 'sudo:x:27:ville,oppilapsi1' ;;
+            'group sudo') printf '%s\n' 'sudo:x:27:ville,aino' ;;
             passwd) printf '%s\n' 'root:x:0:0:root:/root:/bin/bash' \
                 'ville:x:1000:1000:Ville:/home/ville:/bin/bash' \
-                'oppilapsi1:x:1001:1001:Child:/home/oppilapsi1:/bin/bash' \
+                'aino:x:1001:1001:Child:/home/aino:/bin/bash' \
                 'someone:x:1002:1002:Other:/home/someone:/bin/bash' ;;
             *) return 1 ;;
         esac
@@ -142,8 +144,20 @@ grep -q 'reset oppilapsi1' "$work/reset-plan"
     install_progress
 ) > "$work/profile-plan"
 grep -q 'ville=parent' "$work/profile-plan"
-grep -q 'oppilapsi1=child' "$work/profile-plan"
-! grep -Eq 'root=parent|someone=parent|oppilapsi1=parent' "$work/profile-plan"
+grep -q 'aino=child' "$work/profile-plan"
+grep -q 'eero=child' "$work/profile-plan"
+! grep -Eq 'root=parent|someone=parent|aino=parent' "$work/profile-plan"
+
+# The selected username file is reused by later non-interactive installs.
+(
+    source installer/modules/accounts.sh
+    children_config="$work/children.conf"
+    printf 'aino\neero\n' > "$children_config"
+    dry_run=false
+    getent() { return 1; }
+    resolve_child_accounts
+    [[ ${family_accounts[*]} == 'aino eero' ]]
+)
 
 # A fresh master snapshot is independent of the existing working tree.
 git init --quiet --initial-branch=master "$work/repository"
