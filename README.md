@@ -86,8 +86,11 @@ Examples include Ctrl+Alt+T for QTerminal, Ctrl+Alt+E for the file manager,
 Alt+F1 for the menu, Alt+F2 for the runner and Ctrl+Alt+D for the desktop.
 Brightness keys and monitor controls use the available hardware.
 
-Desktop shortcuts include Kisakirjoittaja, Koodipaja and QTerminal,
-alongside Home and Trash. The **Pelit** folder contains executable, individually
+The installer places all seven VM desktop items in each user's own desktop
+directory, including accounts that have never logged in. These are **Pelit**,
+**Kisakirjoittaja**, **Koodipaja**, **PäätePelit**, **QTerminal**, **Roskakori**
+and the user's home folder, labelled with their own name. PCManFM-Qt updates
+the Trash icon and its label as the contents change. The **Pelit** folder contains executable, individually
 trusted shortcuts to the installed graphical game collection. The folder is
 synchronized at every LXQt login, and previous default game shortcuts are
 moved into it. FeatherPad and Nano are available from the application menu. An

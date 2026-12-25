@@ -13,6 +13,36 @@ spec.loader.exec_module(desktop_defaults)
 
 
 class DesktopDefaultsTest(unittest.TestCase):
+    def test_native_locations_present_before_pcmanfm_starts(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            for username in ("ville", "aino", "eero"):
+                home = Path(temporary) / username
+                desktop = home / "Työpöytä"
+                desktop.mkdir(parents=True)
+                with patch.object(desktop_defaults.subprocess, "run") as run:
+                    desktop_defaults.install_desktop_locations(desktop, home)
+                    desktop_defaults.install_desktop_locations(desktop, home)
+                    self.assertEqual({item.name for item in desktop.iterdir()},
+                                     {"user-home.desktop", "trash-can.desktop"})
+                    location = desktop / "user-home.desktop"
+                    self.assertIn(f"Exec=pcmanfm-qt {home}\n", location.read_text())
+                    self.assertIn(f"Name={username}\n", location.read_text())
+                    trash = desktop / "trash-can.desktop"
+                    self.assertIn("Exec=pcmanfm-qt trash:///\n", trash.read_text())
+                    self.assertIn("Name=Roskakori (tyhjä)", trash.read_text())
+                    for item in (location, trash):
+                        self.assertTrue(item.stat().st_mode & 0o100)
+                        run.assert_any_call(["gio", "set", "-t", "string", str(item),
+                                             "metadata::trust", "true"], check=True)
+                    # Preserve custom files and PCManFM's live trash label.
+                    location.write_text("custom shortcut")
+                    trash.write_text("Roskakori (1 tiedosto)")
+                    run.reset_mock()
+                    desktop_defaults.install_desktop_locations(desktop, home)
+                    run.assert_not_called()
+                    self.assertEqual(location.read_text(), "custom shortcut")
+                    self.assertEqual(trash.read_text(), "Roskakori (1 tiedosto)")
+
     def test_existing_shortcut_profile_keeps_system_commands(self):
         source = Path(__file__).resolve().parents[1] / "installer/desktop"
         def commands(file):

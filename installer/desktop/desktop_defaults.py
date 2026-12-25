@@ -117,6 +117,33 @@ def mark_trusted(shortcut):
                     "metadata::trust", "true"], check=True)
 
 
+def install_desktop_locations(desktop, home):
+    """Provide PCManFM-Qt's native Home and Trash entries before first login."""
+    # Match the VM's filenames so PCManFM-Qt can update the trash state in
+    # place. Resolve Home for this account, even on a localized desktop.
+    location = str(home)
+    if any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_.-"
+           for char in location):
+        location = home.as_uri().replace("%", "%%")
+    trash = home / ".local/share/Trash/files"
+    full = trash.is_dir() and any(trash.iterdir())
+    entries = (
+        ("user-home.desktop", home.name, "user-home", location),
+        ("trash-can.desktop", "Roskakori" if full else "Roskakori (tyhjä)",
+         "user-trash-full" if full else "user-trash", "trash:///"),
+    )
+    for filename, name, icon, target in entries:
+        shortcut = desktop / filename
+        if shortcut.is_symlink():
+            continue
+        content = ("[Desktop Entry]\nType=Application\n"
+                   f"Exec=pcmanfm-qt {target}\nIcon={icon}\nName={name}\n")
+        if not shortcut.exists():
+            write_settings(shortcut, content)
+        if shortcut.is_file() and shortcut.read_bytes() == content.encode("utf-8"):
+            mark_trusted(shortcut)
+
+
 def trust_shortcuts(desktop, applications=None):
     for application in map(Path, APPLICATIONS if applications is None else applications):
         shortcut = desktop / application.name
@@ -164,6 +191,7 @@ def apply_defaults(config, home, *, prepare=False):
     remove_obsolete_shortcuts(desktop, {
         "oppikone.desktop": "/usr/bin/python3 -B /usr/local/lib/oppikone/app.py",
     })
+    install_desktop_locations(desktop, home)
     install_shortcuts(desktop)
     trust_shortcuts(desktop)
     if not prepare:
