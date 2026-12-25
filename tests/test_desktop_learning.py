@@ -1,4 +1,5 @@
 import importlib.util
+import configparser
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +13,20 @@ spec.loader.exec_module(desktop_defaults)
 
 
 class DesktopDefaultsTest(unittest.TestCase):
+    def test_existing_shortcut_profile_keeps_system_commands(self):
+        source = Path(__file__).resolve().parents[1] / "installer/desktop"
+        def commands(file):
+            settings = configparser.ConfigParser(interpolation=None)
+            settings.read(file, encoding="utf-8")
+            return {section.rsplit(".", 1)[0]: settings[section]["Exec"]
+                    for section in settings.sections() if "Exec" in settings[section]}
+
+        per_user = source / "profile/lxqt/globalkeyshortcuts.conf"
+        self.assertEqual(commands(per_user), commands(source / "lxqt-globalkeyshortcuts.conf"))
+        self.assertEqual(commands(per_user)["Control%2BAlt%2BT"], "qterminal")
+        self.assertEqual(commands(per_user)["Control%2BAlt%2BE"], "pcmanfm-qt")
+        self.assertIn("path=/panel/fancymenu/show_hide", per_user.read_text())
+
     def test_config_preserves_unrelated_qt_settings(self):
         original = "[General]\ntheme=Clearlooks\n[Qt]\nfont=Sans\n[Palette]\nbase_color=#262626\n"
         result = desktop_defaults.update_section(original, "General", {"theme": "Leech"})

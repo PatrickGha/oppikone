@@ -53,7 +53,7 @@ install_learning_desktop() {
     run python3 -B "$repo/installer/wallpapers/install-bliss.py" "$destination/Bliss.jpg" ||
         die 'Bliss-taustakuvan lataus epäonnistui. Tarkista internetyhteys ja suorita sudo ./install uudelleen.'
     local template profile="$repo/installer/desktop/profile"
-    for template in "$profile"/{lxqt/*.conf,openbox/rc.xml,pcmanfm-qt/lxqt/settings.conf,qterminal.org/qterminal.ini,featherpad/fp.conf}; do
+    for template in "$profile"/{lxqt/*.conf,openbox/rc.xml,pcmanfm-qt/lxqt/*.conf,qterminal.org/qterminal.ini,featherpad/fp.conf}; do
         run install -D -m 0644 "$template" "/usr/local/share/oppikone/desktop-profile/${template#"$profile/"}"
     done
     run install -D -m 0644 "$repo/installer/desktop/lxqt-globalkeyshortcuts.conf" \
