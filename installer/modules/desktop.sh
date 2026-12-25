@@ -17,11 +17,16 @@ configure_desktop() {
     if "$dry_run" || ! locale -a | grep -Fxq fi_FI.utf8; then
         run locale-gen
     fi
-    run update-locale LANG=fi_FI.UTF-8
+    run update-locale --reset LANG=fi_FI.UTF-8
+    run timedatectl set-timezone Europe/Helsinki
     run install -m 0644 "$repo/installer/keyboard" /etc/default/keyboard
     run setupcon --save-only
     run install -d -m 0755 /etc/lightdm/lightdm.conf.d
     run install -m 0644 "$repo/installer/lightdm.conf" /etc/lightdm/lightdm.conf.d/60-oppikone.conf
+    run update-alternatives --set x-session-manager /usr/bin/startlxqt
+    run update-alternatives --set x-window-manager /usr/bin/openbox
+    run update-alternatives --set x-terminal-emulator /usr/bin/qterminal
+    run update-alternatives --set x-www-browser /usr/bin/firefox-esr
     run systemctl enable lightdm.service
     run systemctl set-default graphical.target
 }
@@ -45,13 +50,20 @@ install_learning_desktop() {
         run env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends wget
         run apt-mark auto wget
     fi
-    if ! run python3 -B "$repo/installer/wallpapers/install-bliss.py" "$destination/Bliss.jpg"; then
-        printf '%s\n' 'Bliss-taustakuvan lataus epäonnistui. Uusi yritys seuraavassa päivityksessä.' >&2
-    fi
+    run python3 -B "$repo/installer/wallpapers/install-bliss.py" "$destination/Bliss.jpg" ||
+        die 'Bliss-taustakuvan lataus epäonnistui. Tarkista internetyhteys ja suorita sudo ./install uudelleen.'
+    local template profile="$repo/installer/desktop/profile"
+    for template in "$profile"/{lxqt/*.conf,openbox/rc.xml,pcmanfm-qt/lxqt/settings.conf,qterminal.org/qterminal.ini,featherpad/fp.conf}; do
+        run install -D -m 0644 "$template" "/usr/local/share/oppikone/desktop-profile/${template#"$profile/"}"
+    done
+    run install -D -m 0644 "$repo/installer/desktop/lxqt-globalkeyshortcuts.conf" \
+        /etc/xdg/lxqt/globalkeyshortcuts.conf/globalkeyshortcuts.conf
+    run install -d -m 0755 /usr/local/share/doc/oppikone
+    run install -m 0644 "$repo"/installer/desktop/{openbox-copyright,openbox-COPYING,lxqt-globalkeys-copyright,lxqt-globalkeys-COPYING} \
+        /usr/local/share/doc/oppikone/
     run install -m 0644 "$repo/installer/desktop/nano.desktop" /usr/local/share/applications/
     # Retire the visual coding application from previous installations.
     run rm -f /usr/local/lib/oppikone/coding.py /usr/local/share/applications/koodipolku.desktop
     run install -m 0644 "$repo/installer/desktop/desktop_defaults.py" /usr/local/lib/oppikone/
     run install -m 0644 "$repo/installer/desktop/55oppikone-desktop" /etc/X11/Xsession.d/
-
 }

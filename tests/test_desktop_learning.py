@@ -20,103 +20,66 @@ class DesktopDefaultsTest(unittest.TestCase):
         result = desktop_defaults.update_section(panel, "fancymenu", {"showText": "true"})
         self.assertIn("type=fancymenu\nshowText=true\n[panel1]", result)
 
-    def test_apply_once_preserves_personal_shortcuts(self):
+    def test_fresh_old_and_existing_accounts_get_the_reference_profile(self):
         with tempfile.TemporaryDirectory() as temporary:
-            home = Path(temporary)
-            config = home / ".config"
-            desktop = home / "Desktop"
-            desktop.mkdir()
-            source = home / "learning.desktop"
-            source.write_text("default", encoding="utf-8")
-            with patch.object(desktop_defaults, "APPLICATIONS", (str(source),)), \
-                    patch.object(desktop_defaults, "configure_file") as configure, \
-                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
-                    patch.object(desktop_defaults.subprocess, "run") as run:
-                desktop_defaults.apply_defaults(config, home)
-                shortcut = desktop / source.name
-                self.assertEqual(shortcut.read_text(), "default")
-                self.assertTrue(shortcut.stat().st_mode & 0o100)
-                run.assert_called_once_with(["gio", "set", "-t", "string", str(shortcut),
-                                             "metadata::trust", "true"], check=True)
-                shortcut.write_text("personal shortcut", encoding="utf-8")
-                desktop_defaults.apply_defaults(config, home)
-                self.assertEqual(configure.call_count, 3)
-                self.assertEqual(shortcut.read_text(), "personal shortcut")
-
-    def test_existing_profile_migrates_without_resetting_appearance(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            home = Path(temporary)
-            config = home / ".config"
-            marker = config / "oppikone/desktop-defaults-v1"
-            marker.parent.mkdir(parents=True)
-            marker.touch()
-            desktop = home / "Desktop"
-            desktop.mkdir()
-            for name, command in desktop_defaults.OBSOLETE_SHORTCUTS.items():
-                (desktop / name).write_text(
-                    f"[Desktop Entry]\nType=Application\nExec={command}\n", encoding="utf-8")
-            source = home / "learning.desktop"
-            source.write_text("default", encoding="utf-8")
-            shortcut = desktop / source.name
-            shortcut.write_text("default", encoding="utf-8")
-            modified = home / "modified.desktop"
-            modified.write_text("default", encoding="utf-8")
-            (desktop / modified.name).write_text("personal shortcut", encoding="utf-8")
-            with patch.object(desktop_defaults, "APPLICATIONS", (str(source), str(modified))), \
-                    patch.object(desktop_defaults, "configure_file") as configure, \
-                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
-                    patch.object(desktop_defaults.subprocess, "run") as run:
-                desktop_defaults.apply_defaults(config, home)
-                configure.assert_called_once_with(
-                    config / "pcmanfm-qt/lxqt/settings.conf",
-                    Path("/usr/share/pcmanfm-qt/lxqt/settings.conf"),
-                    {"Desktop": {"DesktopShortcuts": "Home, Trash"}})
-                self.assertEqual(set(path.name for path in desktop.iterdir()),
-                                 {"learning.desktop", "modified.desktop"})
-                run.assert_called_once_with(["gio", "set", "-t", "string", str(shortcut),
-                                             "metadata::trust", "true"], check=True)
-                self.assertTrue((config / "oppikone/desktop-defaults-v2").exists())
-
-    def test_trainer_migration_retires_koodipolku_and_keeps_customizations(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            home = Path(temporary)
-            config = home / ".config"
-            marker = config / "oppikone/desktop-defaults-v2"
-            marker.parent.mkdir(parents=True)
-            marker.touch()
-            desktop = home / "Desktop"
-            desktop.mkdir()
-            old = desktop / "koodipolku.desktop"
-            old.write_text("[Desktop Entry]\nType=Application\nExec=/usr/bin/python3 -B /usr/local/lib/oppikone/coding.py\n")
-            source = home / "koodipaja.desktop"
-            source.write_text("[Desktop Entry]\nType=Application\nExec=/usr/local/lib/oppikone/trainer/koodipaja\n")
-            with patch.object(desktop_defaults, "TRAINER", (str(source),)), \
-                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
-                    patch.object(desktop_defaults.subprocess, "run"):
-                desktop_defaults.migrate_trainer_shortcuts(config, home)
-                self.assertFalse(old.exists())
-                shortcut = desktop / source.name
-                self.assertEqual(shortcut.read_text(), source.read_text())
-                shortcut.write_text("personal shortcut")
-                desktop_defaults.migrate_trainer_shortcuts(config, home)
-                self.assertEqual(shortcut.read_text(), "personal shortcut")
-
-    def test_writing_app_shortcut_rename(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            home = Path(temporary)
-            config = home / ".config"
-            desktop = home / "Desktop"
-            desktop.mkdir()
-            old = desktop / "oppikone.desktop"
-            old.write_text("[Desktop Entry]\nType=Application\nExec=/usr/bin/python3 -B /usr/local/lib/oppikone/app.py\n")
-            source = home / "kisakirjoittaja.desktop"
-            source.write_text("[Desktop Entry]\nType=Application\nName=Kisakirjoittaja\n")
-            with patch.object(desktop_defaults, "WRITING_APP", (str(source),)), \
-                    patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
-                    patch.object(desktop_defaults.subprocess, "run"):
-                desktop_defaults.migrate_writing_shortcut(config, home)
-                self.assertFalse(old.exists())
-                self.assertEqual((desktop / source.name).read_text(), source.read_text())
+            base = Path(temporary)
+            reference = Path(__file__).resolve().parents[1] / "installer/desktop/profile"
+            template = reference / "lxqt/lxqt.conf"
+            self.assertIn("theme=Leech", template.read_text())
+            self.assertIn("highlight_color=#3d427e", template.read_text())
+            source = base / "koodipaja.desktop"
+            source.write_text("[Desktop Entry]\nType=Application\nExec=koodipaja\n")
+            for username in ("ville", "aino", "eero", "new-account"):
+                home = base / username
+                config = home / ".config"
+                desktop = home / "Desktop"
+                desktop.mkdir(parents=True)
+                previous = config / "lxqt/lxqt.conf"
+                if username != "new-account":
+                    previous.parent.mkdir(parents=True)
+                    previous.write_text("[General]\ntheme=Custom\n")
+                    old_markers = config / "oppikone"
+                    old_markers.mkdir()
+                    (old_markers / "desktop-defaults-v2").touch()
+                    (old_markers / "bliss-wallpaper-v1").touch()
+                (desktop / "notes.txt").write_text("personal")
+                (desktop / "koodipolku.desktop").write_text(
+                    "[Desktop Entry]\nType=Application\nExec=/usr/bin/python3 -B /usr/local/lib/oppikone/coding.py\n")
+                with patch.object(desktop_defaults, "PROFILE", reference), \
+                        patch.object(desktop_defaults, "APPLICATIONS", (str(source),)), \
+                        patch.object(desktop_defaults, "desktop_directory", return_value=desktop), \
+                        patch.object(desktop_defaults.subprocess, "run") as run:
+                    if username != "new-account":
+                        desktop_defaults.apply_defaults(config, home, prepare=True)
+                        self.assertEqual(previous.read_bytes(), template.read_bytes())
+                        # A running LXQt session can write its previous settings at logout.
+                        previous.write_text("[General]\ntheme=FromPreviousSession\n")
+                    desktop_defaults.apply_defaults(config, home)
+                    for item in reference.rglob("*"):
+                        if item.is_file():
+                            actual = (config / item.relative_to(reference)).read_text()
+                            self.assertEqual(actual, item.read_text().replace("@CONFIG_HOME@", str(config)))
+                            self.assertNotIn("/home/ville/", actual)
+                    self.assertIn("Session=lxqt", (home / ".dmrc").read_text())
+                    self.assertIn("Wallpaper=/usr/local/share/oppikone/wallpapers/Bliss.jpg",
+                                  (config / "pcmanfm-qt/lxqt/settings.conf").read_text())
+                    self.assertIn("Control%2BAlt%2BD", (config / "lxqt/globalkeyshortcuts.conf").read_text())
+                    self.assertIn("Copy%20Selection=Ctrl+Shift+C", (config / "qterminal.org/qterminal.ini").read_text())
+                    self.assertIn('key="A-Tab"', (config / "openbox/rc.xml").read_text())
+                    self.assertEqual((desktop / "notes.txt").read_text(), "personal")
+                    self.assertFalse((desktop / "koodipolku.desktop").exists())
+                    self.assertEqual((desktop / source.name).read_bytes(), source.read_bytes())
+                    run.assert_any_call(["gio", "set", "-t", "string", str(desktop / source.name),
+                                         "metadata::trust", "true"], check=True)
+                    # Normal logins preserve changes until the next install/update.
+                    previous.write_text("changed after login")
+                    desktop_defaults.apply_defaults(config, home)
+                    self.assertEqual(previous.read_text(), "changed after login")
+                    desktop_defaults.apply_defaults(config, home, prepare=True)
+                    self.assertEqual(previous.read_bytes(), template.read_bytes())
+                    if username != "new-account":
+                        self.assertEqual((config / "oppikone/before-vm-profile/lxqt/lxqt.conf").read_text(),
+                                         "[General]\ntheme=Custom\n")
 
     def test_graphical_games_folder_sync_and_trust(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -205,26 +168,6 @@ class DesktopDefaultsTest(unittest.TestCase):
                 destination.write_text("personal notes", encoding="utf-8")
                 desktop_defaults.sync_terminal_games_list(home)
                 self.assertEqual(destination.read_text(), "personal notes")
-
-    def test_bliss_replaces_previous_default_but_preserves_custom_wallpaper(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            home = Path(temporary)
-            wallpapers = home / "wallpapers"
-            wallpapers.mkdir()
-            bliss = wallpapers / "Bliss.jpg"
-            bliss.touch()
-            old = wallpapers / "BlueFeathers.png"
-            with patch.object(desktop_defaults, "WALLPAPERS", wallpapers):
-                for name, wallpaper, expected in (
-                    ("default", old, bliss), ("personal", home / "custom.jpg", home / "custom.jpg")
-                ):
-                    config = home / name
-                    settings = config / "pcmanfm-qt/lxqt/settings.conf"
-                    settings.parent.mkdir(parents=True)
-                    settings.write_text(f"[Desktop]\nWallpaper={wallpaper}\nWallpaperMode=zoom\n")
-                    desktop_defaults.migrate_default_wallpaper(config)
-                    self.assertIn(f"Wallpaper={expected}\n", settings.read_text())
-                    self.assertIn("WallpaperMode=zoom\n", settings.read_text())
 
 
 if __name__ == "__main__":

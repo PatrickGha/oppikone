@@ -108,4 +108,5 @@ configure_accounts
 configure_child_network
 install_learning_desktop
 install_progress
+run bash "$repo/installer/desktop/sync-users.sh"
 cleanup_installation

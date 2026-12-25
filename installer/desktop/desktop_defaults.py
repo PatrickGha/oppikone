@@ -1,14 +1,15 @@
-"""Apply the Oppikone desktop defaults once, before an LXQt session starts."""
+"""Synchronize the VM desktop profile at installation and before LXQt starts."""
 
 import configparser
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 
-WALLPAPERS = Path("/usr/local/share/oppikone/wallpapers")
+PROFILE = Path("/usr/local/share/oppikone/desktop-profile")
 APPLICATIONS = (
     "/usr/local/share/applications/kisakirjoittaja.desktop",
     "/usr/local/share/applications/koodipaja.desktop",
@@ -18,8 +19,6 @@ GAME_APPLICATIONS = Path("/usr/local/share/oppikone/games")
 TERMINAL_GAMES_LIST = Path("/usr/local/share/oppikone/PäätePelit")
 PACKAGED_APPLICATIONS = Path("/usr/share/applications")
 GAME_MARKER = b"X-Oppikone-Game=true\n"
-TRAINER = ("/usr/local/share/applications/koodipaja.desktop",)
-WRITING_APP = ("/usr/local/share/applications/kisakirjoittaja.desktop",)
 RETIRED_CODING_SHORTCUTS = {
     "koodipolku.desktop": "/usr/bin/python3 -B /usr/local/lib/oppikone/coding.py",
 }
@@ -58,11 +57,10 @@ def update_section(text, section, values):
     return "\n".join(lines[:start] + updated + lines[end:]) + "\n"
 
 
-def configure_file(path, template, sections):
+def write_settings(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = (path if path.exists() else template).read_text(encoding="utf-8")
-    for section, values in sections.items():
-        text = update_section(text, section, values)
+    if path.is_file() and not path.is_symlink() and path.read_bytes() == text.encode("utf-8"):
+        return
     temporary_path = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
@@ -127,88 +125,49 @@ def trust_shortcuts(desktop, applications=None):
             mark_trusted(shortcut)
 
 
-def apply_defaults(config, home):
-    initial_marker = config / "oppikone/desktop-defaults-v1"
-    migration_marker = config / "oppikone/desktop-defaults-v2"
-    if migration_marker.exists():
+def apply_defaults(config, home, *, prepare=False):
+    """Apply the reference to existing profiles and repeat once before LXQt loads.
+
+    A running desktop may save its old settings again while signing out. Leave
+    the login marker pending until Xsession applies the same profile at startup.
+    """
+    marker = config / "oppikone/vm-desktop-v1"
+    if not prepare and marker.exists():
         return
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.unlink(missing_ok=True)
+    if not (PROFILE / "lxqt/lxqt.conf").is_file():
+        raise FileNotFoundError(f"Oppikone desktop profile missing: {PROFILE}")
+    for template in sorted(PROFILE.rglob("*")):
+        if not template.is_file():
+            continue
+        relative = template.relative_to(PROFILE)
+        destination = config / relative
+        text = template.read_text(encoding="utf-8").replace("@CONFIG_HOME@", str(config))
+        # Keep a single pre-migration copy of existing managed preferences.
+        backup = marker.parent / "before-vm-profile" / relative
+        if (destination.is_file() and not destination.is_symlink() and
+                not backup.exists() and not backup.is_symlink() and
+                destination.read_bytes() != text.encode("utf-8")):
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(destination, backup)
+            backup.chmod(0o600)
+        write_settings(destination, text)
+
+    # LightDM also remembers the previous login session in individual homes.
+    session = home / ".dmrc"
+    previous = session.read_text(encoding="utf-8") if session.is_file() else ""
+    write_settings(session, update_section(previous, "Desktop", {"Session": "lxqt"}))
     desktop = desktop_directory(home)
-    desktop_settings = {"DesktopShortcuts": "Home, Trash"}
-    if not initial_marker.exists():
-        configure_file(config / "lxqt/lxqt.conf", Path("/usr/share/lxqt/lxqt.conf"), {
-            "General": {"theme": "Leech", "icon_theme": "breeze-dark",
-                        "wallpaper_override": "false"},
-        })
-        configure_file(config / "lxqt/panel.conf", Path("/usr/share/lxqt/panel.conf"), {
-            "fancymenu": {"ownIcon": "true", "icon": "/usr/share/lxqt/themes/Leech/mainmenu.svg",
-                          "showText": "true", "text": "Valikko"},
-        })
-        wallpaper = WALLPAPERS / "Bliss.jpg"
-        if not wallpaper.is_file():
-            wallpaper = WALLPAPERS / "BlueFeathers.png"
-        desktop_settings.update({
-            "Wallpaper": str(wallpaper),
-            "WallpaperMode": "zoom", "PerScreenWallpaper": "false",
-            "SlideShowInterval": "0",
-        })
-        install_shortcuts(desktop)
-    configure_file(config / "pcmanfm-qt/lxqt/settings.conf",
-                   Path("/usr/share/pcmanfm-qt/lxqt/settings.conf"), {
-        "Desktop": desktop_settings,
-    })
-    initial_marker.parent.mkdir(parents=True, exist_ok=True)
-    initial_marker.touch(exist_ok=True)
     remove_obsolete_shortcuts(desktop)
-    trust_shortcuts(desktop)
-    migration_marker.touch()
-
-
-def migrate_default_wallpaper(config):
-    marker = config / "oppikone/bliss-wallpaper-v1"
-    bliss = WALLPAPERS / "Bliss.jpg"
-    settings = config / "pcmanfm-qt/lxqt/settings.conf"
-    if marker.exists() or not bliss.is_file() or not settings.is_file():
-        return
-    entry = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
-    try:
-        entry.read(settings, encoding="utf-8")
-    except configparser.Error:
-        return
-    # Migrate the former bundled default while respecting manually selected
-    # wallpapers. A failed download is retried at the next installation.
-    if entry.get("Desktop", "Wallpaper", fallback="") == str(WALLPAPERS / "BlueFeathers.png"):
-        configure_file(settings, settings, {"Desktop": {"Wallpaper": str(bliss)}})
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.touch()
-
-
-def migrate_trainer_shortcuts(config, home):
-    marker = config / "oppikone/koodipaja-shortcut-v2"
-    if marker.exists():
-        return
-    desktop = desktop_directory(home)
     remove_obsolete_shortcuts(desktop, RETIRED_CODING_SHORTCUTS)
-    # Older installs could have received the Koodipaja shortcut independently.
-    # Respect a user's subsequent decision to remove that shortcut.
-    if not (config / "oppikone/koodipaja-shortcut-v1").exists():
-        install_shortcuts(desktop, TRAINER)
-        trust_shortcuts(desktop, TRAINER)
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.touch()
-
-
-def migrate_writing_shortcut(config, home):
-    marker = config / "oppikone/kisakirjoittaja-shortcut-v1"
-    if marker.exists():
-        return
-    desktop = desktop_directory(home)
     remove_obsolete_shortcuts(desktop, {
         "oppikone.desktop": "/usr/bin/python3 -B /usr/local/lib/oppikone/app.py",
     })
-    install_shortcuts(desktop, WRITING_APP)
-    trust_shortcuts(desktop, WRITING_APP)
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.touch()
+    install_shortcuts(desktop)
+    trust_shortcuts(desktop)
+    if not prepare:
+        marker.touch()
 
 
 def installed_game_sources():
@@ -290,10 +249,7 @@ def sync_terminal_games_list(home):
 if __name__ == "__main__":
     home = Path.home()
     config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
-    apply_defaults(config, home)
-    migrate_default_wallpaper(config)
-    migrate_trainer_shortcuts(config, home)
-    migrate_writing_shortcut(config, home)
+    apply_defaults(config, home, prepare="--prepare" in sys.argv[1:])
     remove_obsolete_shortcuts(desktop_directory(home), RETIRED_TUX_PAINT)
     sync_game_shortcuts(home)
     sync_terminal_games_list(home)

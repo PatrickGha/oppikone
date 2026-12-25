@@ -5,8 +5,15 @@ xserver-xorg
 xserver-xorg-input-libinput
 dbus-user-session
 lxqt-core
+lxqt-config
+lxqt-globalkeys
+lxqt-panel
+pcmanfm-qt
 lxqt-themes
 xdg-user-dirs
+xdg-utils
+screengrab
+scrot
 gvfs
 libglib2.0-bin
 lxqt-config-l10n
