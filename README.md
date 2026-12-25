@@ -72,8 +72,20 @@ Keep state, real household data, credentials and keys outside Git.
 ## Desktop defaults
 
 After an install or update, sign out of LXQt and sign back in (or reboot).
-Each account gets the Leech theme, a visible **Valikko** launcher, and the
-Microsoft's Bliss wallpaper the first time it enters LXQt with these defaults.
+The installer synchronizes the reference Debian 13 VM desktop for every regular
+local account, including existing profiles with earlier setup markers. It
+applies the same preferences again just before the next LXQt login, so a running
+session saving its old settings on logout cannot undo the update. Future users
+receive the reference profile at their first LXQt login.
+
+The managed profile includes the Finnish keyboard layout and locale, Helsinki
+time zone, Leech theme and palette, Breeze Dark icons, fonts, bottom panel with
+the **Valikko** button, Openbox bindings, LXQt keyboard shortcuts, terminal
+appearance and shortcuts, FeatherPad settings and the Bliss background.
+Examples include Ctrl+Alt+T for QTerminal, Ctrl+Alt+E for the file manager,
+Alt+F1 for the menu, Alt+F2 for the runner and Ctrl+Alt+D for the desktop.
+Brightness keys and monitor controls use the available hardware.
+
 Desktop shortcuts include Kisakirjoittaja, Koodipaja and QTerminal,
 alongside Home and Trash. The **Pelit** folder contains executable, individually
 trusted shortcuts to the installed graphical game collection. The folder is
@@ -82,8 +94,11 @@ moved into it. FeatherPad and Nano are available from the application menu. An
 update removes the retired Koodipolku and Tux Paint applications and their default
 shortcuts at the next LXQt login. Older default FeatherPad, Nano, Computer and
 Network shortcuts are also migrated.
-The defaults also apply to new users. Later logins and installer reruns preserve
-personal desktop customization.
+
+Personal files, exercise progress and browser data are separate from the
+managed profile. A first backup of replaced preferences is stored in each
+account's `~/.config/oppikone/before-vm-profile/`. Personal changes made after
+the initial login persist until the next installer run.
 The installer downloads Microsoft's official high-resolution Bliss version for
 the default background. BlueFeathers and DarkStreaks remain available under
 `/usr/local/share/oppikone/wallpapers/` in desktop preferences.

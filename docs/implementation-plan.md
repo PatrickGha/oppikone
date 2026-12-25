@@ -2,7 +2,7 @@
 
 ## Debian baseline
 
-Use the working HP Stream's Debian 13 minimal LXQt desktop as the reference.
+Use Ville's Debian 13 VM desktop as the shared LXQt reference for the HP Stream.
 Keep development and Git history on CachyOS. The bootstrap path is minimal
 Debian, a checkout, and `sudo ./install.sh`. Local passwords are assigned with
 `passwd`. Keep credentials, account-specific settings, and SQLite data outside
@@ -20,20 +20,21 @@ installed system-wide, with a Finnish PäätePelit command list on each desktop.
 Record build packages and cache sizes, then remove build-only dependencies and
 cache files after the complete installation.
 
-Apply the Leech LXQt theme, visible menu button, Microsoft Bliss wallpaper and
-desktop application shortcuts before each account's first LXQt session after
-installation or update. Provide BlueFeathers and DarkStreaks as alternate wallpapers and
-preserve subsequent user customizations. Koodipaja provides structured Python
+Install the captured LXQt palette, panel, Leech theme, Microsoft Bliss wallpaper,
+Openbox, terminal and global keybindings and desktop launchers for all regular
+accounts. Synchronize existing profiles as their owners during installation and
+once before the next LXQt login. New accounts receive the same template on
+first login. Preserve personal files and keep a copy of the prior managed settings.
+BlueFeathers and DarkStreaks are alternate wallpapers. Koodipaja provides structured Python
 practice and a locally generated curriculum database on fresh installs and updates.
 Trust the installed copies of application shortcuts individually through GVFS.
 Keep Home and Trash on the desktop with Kisakirjoittaja, Koodipaja, QTerminal
 and a Pelit folder containing trusted shortcuts to the installed graphical games. Game launchers also appear under Pelit in LXQt.
 
-Capture the working laptop's package selection, icon and LXQt defaults,
-display manager, suspend and lid behavior, backlight provider, function keys,
-firmware and disk layout with a read-only inventory. Record reusable settings
-with household details removed, along with the Debian installer checksum and
-resolved package versions. Live APT mirrors supply security updates. Use a
+The portable desktop settings are tracked in `installer/desktop/profile`.
+Keep monitor-specific settings, hardware identifiers and user data outside
+the profile. Compare the HP's real display, backlight and lid behavior against
+the reference during hardware rollout. Live APT mirrors supply security updates. Use a
 dated APT snapshot to reproduce a historical package set.
 
 ## Accounts, progress and internet

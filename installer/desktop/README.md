@@ -10,8 +10,10 @@ positions and user data are excluded.
 
 The files in `profile/` are installed relative to each user's XDG configuration
 directory. The main panel uses the Debian LXQt panel plugin order. The
-system-wide LXQt command bindings are installed separately from the account's
-action bindings. The installer writes the settings as the user, and repeats
+VM's Debian command shortcuts are included explicitly alongside the 32
+registered LXQt actions. LXQt 2.1 skips the system command defaults when
+loading an existing per-user shortcut file. Openbox uses the same keys as
+the VM, with PCManFM-Qt handling the file manager and LXQt owning Print. The installer writes the settings as the user, and repeats
 them before the next LXQt login to handle an already running session. The
 first previous copy of each replaced settings file is saved under
 `~/.config/oppikone/before-vm-profile/`.
